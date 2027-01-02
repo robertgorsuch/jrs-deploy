@@ -49,7 +49,7 @@
 
 .PARAMETER ReportUri
   Repository URI of the report unit to schedule, e.g.
-  /reports/geocoder/county_summary. Required for create; optional filter for list.
+  /reports/sales/orders_by_region. Required for create; optional filter for list.
 
 .PARAMETER Id
   Job id(s). Exactly one for get/delete; one or more for pause/resume/restart/
@@ -104,17 +104,17 @@
 
 .EXAMPLE
   # one-off PDF saved to the repo at a future date
-  .\schedule_job.ps1 -ReportUri /reports/geocoder/county_summary `
-      -Label "County summary monthly" -StartDate "2026-12-01 09:00:00"
+  .\schedule_job.ps1 -ReportUri /reports/sales/orders_by_region `
+      -Label "Orders by region monthly" -StartDate "2026-12-01 09:00:00"
 
 .EXAMPLE
   # every day forever, emailed
-  .\schedule_job.ps1 -ReportUri /reports/geocoder/county_summary `
+  .\schedule_job.ps1 -ReportUri /reports/sales/orders_by_region `
       -StartType now -OccurrenceCount -1 -RecurrenceInterval 1 -RecurrenceIntervalUnit DAY `
       -OutputFormats PDF,XLSX -MailTo ops@example.com
 
 .EXAMPLE
-  .\schedule_job.ps1 -Action list -ReportUri /reports/geocoder/county_summary
+  .\schedule_job.ps1 -Action list -ReportUri /reports/sales/orders_by_region
   .\schedule_job.ps1 -Action delete -Id 42
 
 .EXAMPLE

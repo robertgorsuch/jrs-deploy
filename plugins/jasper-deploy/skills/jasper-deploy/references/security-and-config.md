@@ -81,9 +81,7 @@ Pick whichever fits your environment:
 `superuser` is convenient for this dev box but is the JRS root admin. For shared
 or prod use, create a dedicated deploy account (see `manage_users.ps1` /
 `manage_roles.ps1`) scoped to the target folders with repository read/write +
-execute, and point the config/env at that account instead. The web wizard
-(`webapp/jasper-wizard/`) publishes with stored admin creds and runs user SQL --
-keep it behind the JRS login / a network boundary (it is an internal tool).
+execute, and point the config/env at that account instead.
 
 ## Portability (PowerShell 7 / non-Windows) -- current status
 The scripts target **Windows PowerShell 5.1** and are exercised there by
@@ -103,9 +101,8 @@ The scripts target **Windows PowerShell 5.1** and are exercised there by
   `$env:PGPASSWORD`). The JR runtime jars, JDK, and the JRS install path are
   machine-specific; set `jrLibDir` (and the DB params) on a fresh clone -- run
   `scripts/doctor.ps1` to confirm the environment before deploying.
-- Python helpers (`scaffold_*.py`, `extract_lineage.py`) are stdlib-only except
-  `extract_lineage.py`'s optional `sqlglot` (column lineage) and the visual-diff
-  `pypdfium2`/`Pillow`; all degrade gracefully when a dep is absent.
+- Python helpers (`scaffold_*.py`, `gen_dashboard.py`, `sync_manifest.py`) are
+  stdlib-only.
 
 Not yet done: a full pwsh-7 / cross-platform test pass. The scripts are believed
 PS7-compatible on Windows but are only CI-verified on 5.1.

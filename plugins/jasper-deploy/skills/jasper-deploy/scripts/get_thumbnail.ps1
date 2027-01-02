@@ -14,7 +14,7 @@
   Batch form also exists server-side (POST /rest_v2/thumbnails, uri=... form
   params) -- loop this script instead; one GET per report keeps it simple.
 
-.PARAMETER Uri  Repository URI of the report, e.g. /reports/geocoder/county_summary.
+.PARAMETER Uri  Repository URI of the report, e.g. /reports/sales/orders_by_region.
 .PARAMETER Out  Output image path (default: out/thumbnails/<leaf>.jpg).
 .PARAMETER NoDefault  Fail (exit 2) with a note instead of saving the placeholder
   when the report has no real thumbnail yet.
@@ -22,7 +22,7 @@
 .EXAMPLE
   .\get_thumbnail.ps1 -Uri /reports/foodmart/foodmart_sales_by_region
 .EXAMPLE
-  .\get_thumbnail.ps1 -Uri /reports/geocoder/county_summary -Out county.png -NoDefault
+  .\get_thumbnail.ps1 -Uri /reports/sales/orders_by_region -Out orders.png -NoDefault
 #>
 [CmdletBinding()]
 param(

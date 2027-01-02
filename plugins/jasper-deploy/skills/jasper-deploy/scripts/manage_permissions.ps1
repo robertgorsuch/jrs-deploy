@@ -17,12 +17,12 @@
   Credentials resolve: params -> JRS_URL/JRS_USER/JRS_PASS -> jrs.config.json.
 
 .EXAMPLE
-  .\manage_permissions.ps1 -Action get -Uri /reports/geocoder -Effective
+  .\manage_permissions.ps1 -Action get -Uri /reports/sales -Effective
 .EXAMPLE
-  .\manage_permissions.ps1 -Action set -Uri /reports/geocoder `
+  .\manage_permissions.ps1 -Action set -Uri /reports/sales `
       -Recipient role:/ROLE_USER -Mask 30
 .EXAMPLE
-  .\manage_permissions.ps1 -Action clear -Uri /reports/geocoder
+  .\manage_permissions.ps1 -Action clear -Uri /reports/sales
 #>
 [CmdletBinding()]
 param(

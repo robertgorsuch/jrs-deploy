@@ -6,7 +6,7 @@ for a given feature instead of guessing. The list is drawn from `SKILL.md`'s
 "## Visualization components" table, its "Reference reports known to compile and
 render" note, and the `report\` tree.
 
-Paths are **relative to the repository root** (the `tx-geocoder` checkout that
+Paths are **relative to the repository root** (the repository checkout that
 contains this skill under `plugins\jasper-deploy\skills\jasper-deploy\`). Every path below was
 verified to exist at the time of writing; anything that could not be found is
 marked `(not found in repo)`.

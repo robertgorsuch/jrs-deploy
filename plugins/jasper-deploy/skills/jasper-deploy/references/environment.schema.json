@@ -23,7 +23,7 @@
           "uri": {
             "type": "string",
             "pattern": "^/",
-            "description": "Repository URI of the resource, e.g. /datasources/postgis_34_sample. Used both for the existence GET and as the create/deploy target. Must start with '/'."
+            "description": "Repository URI of the resource, e.g. /datasources/sales_pg. Used both for the existence GET and as the create/deploy target. Must start with '/'."
           },
           "label": {
             "type": "string",
@@ -41,7 +41,7 @@
               "required": ["type"]
             },
             "then": {
-              "description": "Datasource resource -> create_datasource.ps1. Fields map to that script's parameters. Defaults (jdbc/localhost/5432/postgis_34_sample/postgres) come from create_datasource.ps1 when omitted.",
+              "description": "Datasource resource -> create_datasource.ps1. Fields map to that script's parameters. Defaults (jdbc/localhost/5432/$PGDATABASE-else-postgres/postgres) come from create_datasource.ps1 when omitted.",
               "properties": {
                 "dsType": {
                   "type": "string",
@@ -59,7 +59,7 @@
                 },
                 "dbHost": { "type": "string", "description": "(jdbc/aws) Database host. Default localhost." },
                 "dbPort": { "type": ["integer", "string"], "description": "(jdbc/aws) Database port. Default 5432." },
-                "database": { "type": "string", "description": "(jdbc/aws) Database name. Default postgis_34_sample." },
+                "database": { "type": "string", "description": "(jdbc/aws) Database name. Default: $PGDATABASE, else postgres." },
                 "dbUser": { "type": "string", "description": "(jdbc/aws) Database user. Default postgres." },
                 "dbPassword": { "type": "string", "description": "(jdbc/aws) Database password. Default postgres." },
                 "jndiName": { "type": "string", "description": "(jndi) JNDI resource name, e.g. jdbc/foodmart. Required when dsType is jndi." },

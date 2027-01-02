@@ -1,5 +1,47 @@
 # Changelog — jasper-deploy plugin
 
+## 2.0.0 (2027-01-02) -- prune to JRS 10.0 create / deploy / orchestrate
+
+Scope is now creating, deploying and orchestrating JasperReports Server 10.0
+artifacts. The reference docs are all kept as background reading.
+
+### Breaking
+- **Database default:** the PostGIS `postgis_34_sample` default is gone. `scaffold_jrxml.py`,
+  `scaffold_domain_schema.py`, `create_datasource.ps1` and `doctor.ps1` now
+  default to `$env:PGDATABASE`, else `postgres`. Pass `--db` / `-Database` (or
+  set manifest `db`) for your reporting DB.
+- **Removed scripts:** `make_docx.ps1`, `extract_lineage.py`, `report_usage.ps1`,
+  `manage_diagnostic.ps1`, `deploy_jr_samples.ps1`, `scaffold_visualize_embed.py`,
+  `pdf_verify.py` and the Foodmart PNG `baselines/`.
+- **verify_report.ps1:** the `-Baseline`, `-MaxPixelDiff` and
+  `-UpdateBaseline` parameters are removed. HTTP and content assertions are
+  unchanged.
+- **jasper-wizard:** the web app (`webapp/jasper-wizard/`) is deleted from the
+  repo, and the smoke test's `wizard-api` step is gone.
+
+### Changed
+- **Smoke test:** 24 to 22 server steps (the `visualize-embed` and `diagnostic`
+  steps are dropped). `check_docs.ps1` now flags leftover "24-step" prose.
+- **doctor.ps1:** the Python check no longer needs `sqlglot` / `pypdfium2`
+  (nothing uses them now). The key-script list swaps `extract_lineage.py` for
+  `promote.ps1`.
+- **build_dashlets.ps1:** passes `--db` only when the manifest sets `db`. A
+  missing key used to pass a bare `--db`.
+- **Docs:** the diagnostic-collector and access-event sections in
+  `admin-and-scheduling.md` are rewritten as raw REST / psql notes, and the
+  Web wizard section is dropped. `seed-data.md` now covers Foodmart only.
+  How-to examples use a placeholder `sales` DB and `/reports/sales/...`
+  URIs. The verification records in `jrs-rest-api.md` still name the reports
+  they were verified against. Gotcha G49 (make_docx) is removed.
+- **Metadata:** `plugin.json`, the marketplace entry and the SKILL.md
+  description now say JRS 10.0 create / deploy / orchestrate.
+
+### Kept
+- The Actian X100 dialect, the chart-customizer jar, OLAP/Mondrian, themes,
+  permissions/attributes, users/roles/orgs, alerts/options/cache, thumbnails,
+  and every reference doc (upgrade playbook, version archive, auth, hardening,
+  server administration, AWS/VPAT, SMTP, catalog-connector notes).
+
 ## 1.4.1 (2026-11-19) -- relocate: scheduled jobs warn instead of refusing a move
 
 - `relocate_resource.ps1 -Move` no longer refuses a report that scheduled jobs

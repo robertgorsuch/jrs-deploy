@@ -10,10 +10,10 @@ to `/rest_v2/resources`, creating intermediate folders. JRS compiles the jrxml
 server-side on first run.
 ```powershell
 & $skill\deploy_report.ps1 `
-    -Jrxml report\county_summary.jrxml `
-    -TargetUri /reports/geocoder/county_summary `
-    -Label "County Edge Summary" `
-    -DataSourceUri /datasources/postgis_34_sample
+    -Jrxml report\orders_by_region.jrxml `
+    -TargetUri /reports/sales/orders_by_region `
+    -Label "Orders by Region" `
+    -DataSourceUri /datasources/sales_pg
 ```
 Verified working: a live deploy returns `201 Created` and the report unit is
 retrievable at its URI. The `-DataSourceUri` must already exist (see
@@ -57,9 +57,9 @@ arrays take comma-separated values (`-QueryControl $a,$b`), not a repeated flag.
 ## Browse / delete deployed resources
 ```powershell
 # list a folder's contents (drop &type= to see all resource kinds)
-curl.exe -s -u "${user}:${pass}" "http://localhost:8081/jasperserver-pro/rest_v2/resources?folderUri=/reports/geocoder&recursive=true&type=reportUnit"
+curl.exe -s -u "${user}:${pass}" "http://localhost:8081/jasperserver-pro/rest_v2/resources?folderUri=/reports/sales&recursive=true&type=reportUnit"
 # delete one resource (204 No Content on success); the repo URI is appended after /rest_v2/resources
-curl.exe -s -u "${user}:${pass}" -X DELETE "http://localhost:8081/jasperserver-pro/rest_v2/resources/reports/geocoder/county_summary"
+curl.exe -s -u "${user}:${pass}" -X DELETE "http://localhost:8081/jasperserver-pro/rest_v2/resources/reports/sales/orders_by_region"
 ```
 Deleting a folder is recursive (removes the report units inside it). To redeploy
 in bulk, loop `deploy_report.ps1 -Overwrite` over the `report\*.jrxml` files.
@@ -71,13 +71,13 @@ and passes its JSON body from a file). **Verified end-to-end** (create→list→
 delete round-trips, wired into `smoke_test.ps1`).
 ```powershell
 # one-off PDF saved to the repo at a future date
-& $skill\schedule_job.ps1 -ReportUri /reports/geocoder/county_summary `
-    -Label "County summary" -StartDate "2026-12-01 09:00:00"
+& $skill\schedule_job.ps1 -ReportUri /reports/sales/orders_by_region `
+    -Label "Orders by region" -StartDate "2026-12-01 09:00:00"
 # every day forever, two formats, emailed
-& $skill\schedule_job.ps1 -ReportUri /reports/geocoder/county_summary `
+& $skill\schedule_job.ps1 -ReportUri /reports/sales/orders_by_region `
     -StartType now -OccurrenceCount -1 -RecurrenceInterval 1 -RecurrenceIntervalUnit DAY `
     -OutputFormats PDF,XLSX -MailTo ops@example.com
-& $skill\schedule_job.ps1 -Action list -ReportUri /reports/geocoder/county_summary  # list/get/delete (-Id N)
+& $skill\schedule_job.ps1 -Action list -ReportUri /reports/sales/orders_by_region  # list/get/delete (-Id N)
 ```
 `-StartType` `now|at` (default `at` if `-StartDate` given). For a recurring job set
 `-OccurrenceCount -1` plus `-RecurrenceInterval`/`-RecurrenceIntervalUnit`
@@ -120,9 +120,9 @@ Copy (POST) or move (PUT) ONE resource into another folder; it keeps its name.
 Plans by default; `-Apply` writes under a journaled run (rollback: delete the
 copy, re-import an overwritten target from its backup, or move it back).
 ```powershell
-& $skill\relocate_resource.ps1 -Source /reports/a/county_summary -TargetFolder /reports/b           # plan
-& $skill\relocate_resource.ps1 -Source /reports/a/county_summary -TargetFolder /reports/b -Move -Apply
-& $skill\relocate_resource.ps1 -Source /reports/a/county_summary -TargetFolder /reports/new -CreateFolders -Apply
+& $skill\relocate_resource.ps1 -Source /reports/a/orders_by_region -TargetFolder /reports/b           # plan
+& $skill\relocate_resource.ps1 -Source /reports/a/orders_by_region -TargetFolder /reports/b -Move -Apply
+& $skill\relocate_resource.ps1 -Source /reports/a/orders_by_region -TargetFolder /reports/new -CreateFolders -Apply
 ```
 Refused with exit 2 and no write: missing source; folder source (v1 is single
 resources only); target folder equal to the source's folder; existing target
@@ -138,10 +138,10 @@ server refuses (4xx) is journaled SKIPPED, so a rollback does not touch it.
 ## Data alert — `manage_alert.ps1`
 Fire a notification when a watched numeric report element crosses a threshold:
 ```powershell
-& $skill\manage_alert.ps1 -ReportUri /reports/geocoder/county_summary `
+& $skill\manage_alert.ps1 -ReportUri /reports/sales/orders_by_region `
     -Label "Edge count high" -ElementUuid <element-uuid> -Operator ">" `
     -Threshold 500000 -MailTo ops@example.com
-& $skill\manage_alert.ps1 -Action list -ReportUri /reports/geocoder/county_summary  # list/get/delete (-Id N)
+& $skill\manage_alert.ps1 -Action list -ReportUri /reports/sales/orders_by_region  # list/get/delete (-Id N)
 ```
 `-ElementUuid` is the design `uuid` of the JR7 `<element>` to watch (the alerts UI
 captures it by click; via REST you supply it — creation only validates the
@@ -163,8 +163,8 @@ uses a direct `curl -o` so binary output is byte-intact. **Verified** (32 KB PDF
 round-trip). (Raw curl recipe is in reports.md.)
 ```powershell
 & $skill\run_report_async.ps1 -ReportUri /reports/foodmart/top_5_customers_revenue -OutFile out\rpt.pdf
-& $skill\run_report_async.ps1 -ReportUri /reports/geocoder/county_summary_param `
-    -Format xlsx -Parameters @{ minEdges = 50000 } -OutFile out\county.xlsx
+& $skill\run_report_async.ps1 -ReportUri /reports/sales/orders_by_region_param `
+    -Format xlsx -Parameters @{ minOrders = 100 } -OutFile out\orders.xlsx
 ```
 
 ## Saved report options — `manage_options.ps1`
@@ -193,9 +193,9 @@ data changes). The service is DELETE-only — there is no list-all GET. **Verifi
 ## Permissions — `manage_permissions.ps1`
 Get/set/clear repository ACLs via the `permissions` service:
 ```powershell
-& $skill\manage_permissions.ps1 -Action get   -Uri /reports/geocoder -Effective
-& $skill\manage_permissions.ps1 -Action set   -Uri /reports/geocoder -Recipient role:/ROLE_USER -Mask 30
-& $skill\manage_permissions.ps1 -Action clear -Uri /reports/geocoder      # back to inherited (204)
+& $skill\manage_permissions.ps1 -Action get   -Uri /reports/sales -Effective
+& $skill\manage_permissions.ps1 -Action set   -Uri /reports/sales -Recipient role:/ROLE_USER -Mask 30
+& $skill\manage_permissions.ps1 -Action clear -Uri /reports/sales      # back to inherited (204)
 ```
 `-Recipient`/`-Mask` are parallel arrays (one mask per recipient); `set` uses
 `Content-Type: application/collection+json` (NOT `…collection.permission+json`,
@@ -216,49 +216,39 @@ server scope is **always `?name=`-scoped**; (2) PowerShell 5.1 treats `?` as a
 variable-name char, so the path is built with `${base}` braces (else `"$base?name"`
 silently drops the base and `405`s).
 
-## Usage / access events — `report_usage.ps1`
-Read-only "who ran what" reporting straight from the repository *metadata*
-PostgreSQL (table `jiaccessevent`; access-event auditing is ON on this install).
-No REST surface exists for these events, so the script queries via `psql`.
-Connection resolves: params → `repoDb` in `jrs.config.json` → defaults
-`localhost:5433/jasperserver/postgres`; password from `$env:PGPASSWORD`/.pgpass.
+## Usage / access events (psql; no REST surface)
+"Who ran what" lives only in the repository *metadata* PostgreSQL (table
+`jiaccessevent`, populated when access-event auditing is ON). There is no REST
+surface for it, so query it read-only with `psql`, using the `repoDb`
+connection from `jrs.config.json` (default `localhost:5433/jasperserver`):
 ```powershell
-$env:PGPASSWORD = "postgres"
-& $skill\report_usage.ps1                                    # top resources, 30 days
-& $skill\report_usage.ps1 -Action users -Days 7              # per-user activity
-& $skill\report_usage.ps1 -Action top -Type ReportUnit -Days 0 -Limit 10
-& $skill\report_usage.ps1 -Action recent -Limit 25           # latest raw events
-& $skill\report_usage.ps1 -Action resource -Uri /reports/geocoder/county_summary
-& $skill\report_usage.ps1 -Csv > usage.csv                   # machine-readable
+psql -h localhost -p 5433 -U postgres -d jasperserver -X -c "select count(*) from jiaccessevent"
 ```
-Reads-only by default (`updating = false`); add `-IncludeUpdates` to count
-writes/deploys too. `-Type` matches the stored Java class's simple name
-(`ReportUnit`, `DashboardModelResource`, `AdhocDataView`, ...). **Verified:**
-`top`/`users`/CSV against the live :5433 metadata DB.
-**Gotcha (this install):** the live metadata DB is the JRS-**bundled** PostgreSQL
-on **:5433**; a stale decoy `jasperserver` DB on :5432 has an EMPTY
-`jiaccessevent`. 0-row results trigger a warning pointing at `repoDb`;
-`doctor.ps1` checks the same thing.
+Join `jiaccessevent.resource_id` to `jiresource`/`jiresourcefolder` for URIs and
+to `jiuser` for user names; filter `updating = false` for reads only.
+**Gotcha (G59):** the live metadata DB is the JRS-**bundled** PostgreSQL on
+**:5433**; a stale decoy `jasperserver` DB on :5432 has an EMPTY
+`jiaccessevent`. `doctor.ps1` flags a 0-row result.
 
-## Diagnostic log collectors — `manage_diagnostic.ps1`
+## Diagnostic log collectors (REST)
 The supported way to capture server-side logs around a failing report without
 trawling catalina.out: start a collector, reproduce, stop, download the bundle.
-Full lifecycle **verified** (`/rest_v2/diagnostic/collectors`):
-```powershell
-$c = & $skill\manage_diagnostic.ps1 -Action start -Name repro_bug | ConvertFrom-Json
-# ... reproduce the failure (optionally scope with -UserId / -ResourceUri) ...
-& $skill\manage_diagnostic.ps1 -Action stop -Id $c.id          # -> SHUTTING_DOWN (async)
-& $skill\manage_diagnostic.ps1 -Action download -Id $c.id -Out bug.zip
-& $skill\manage_diagnostic.ps1 -Action delete -Id $c.id
-```
-**Sharp edges the script guards (gotchas.md G53/G54):** a bare collection
-DELETE wipes ALL collectors (delete requires `-Id` unless `-All`); the zip's
+Lifecycle **verified** on `/rest_v2/diagnostic/collectors`:
+- start: `POST` `{name, verbosity}` -> 200 `{id, status: RUNNING}`
+- stop: `PUT .../{id}` with the same body and `status: STOPPED` -> 200
+  `SHUTTING_DOWN` (finishes async)
+- download: `GET .../{id}/content` (`Accept: application/zip`)
+- list: `GET` (204 when none); delete: `DELETE .../{id}`
+
+No wrapper script ships since 2.0; call these with the REST helpers in
+`_jrs_common.ps1` (`Invoke-JrsRest`, `Invoke-JrsDownload`).
+**Sharp edges (gotchas.md G53/G54):** a bare collection
+DELETE wipes ALL collectors (always DELETE by `{id}`); the zip's
 `diagnostic.log.jsEncrypted` is encrypted with the server key (a support
 bundle — only `collectorSettings.xml` is plaintext); collector names must be
 unique among live collectors (duplicate → `400` validateName); and **verbosity
 stays at the `LOW` default** — starting a `HIGH` collector breaks every
-type-filtered repository search on JRS 10.0.0 until Tomcat restarts (G54; the
-script warns if you insist on `-Verbosity HIGH`).
+type-filtered repository search on JRS 10.0.0 until Tomcat restarts (G54).
 
 ## Users, roles & organizations (admin)
 Tenant/identity administration over the REST v2 `users`, `roles`, and
@@ -297,34 +287,3 @@ activation `deploy_theme.ps1 -Activate` performs.
 & $skill\manage_organizations.ps1 -Action update -Id organization_1 -Theme corporate
 & $skill\manage_organizations.ps1 -Action delete -Id acme
 ```
-
-## Web wizard (self-service UI over these scripts)
-`webapp/jasper-wizard/` (in the repo, **not** under this skill dir) is a Jakarta
-servlet WAR giving business users a browser UI for the whole lifecycle — reports
-(SQL→chart/table with live query preview + interactive input controls), dashboards,
-data sources, domains, themes, run & export (multi-format + async), scheduling,
-repository browse, ad hoc view list/export, permissions, and a Server Summary
-overview. Runs inside the JRS Tomcat at `http://localhost:8081/jasper-wizard/`.
-
-**It consumes these scripts** — so if you change a script's parameters or stdout
-shape, the wizard's matching handler may need updating. The split:
-- **reads / preview / run** are proxied straight to JRS REST by `JrsClient`
-  (auth added server-side: no browser creds, no CORS);
-- **create / deploy** shell out to the verified scripts via `ScriptRunner`
-  (`scaffold_jrxml.py`, `deploy_report.ps1`, `create_datasource.ps1`,
-  `compose_dashboard.ps1`, `scaffold_domain_schema.py`+`create_domain.ps1`,
-  `scaffold_theme.py`+`deploy_theme.ps1`, `schedule_job.ps1`,
-  `manage_permissions.ps1`, `manage_adhoc.ps1`, `export_resource.ps1`,
-  `run_report_async.ps1`).
-
-**Build & deploy:** `cd webapp\jasper-wizard; .\build.ps1` (no Maven — compiles
-against Tomcat 10.1's bundled Jakarta `servlet-api.jar` with JDK 11, bundles the
-scripts into the WAR, hot-deploys to Tomcat). Key environment realities the build
-already accounts for (see `webapp/jasper-wizard/README.md`):
-- **Tomcat 10.1 = Jakarta Servlet** (`jakarta.servlet.*`, not `javax.*`).
-- **Tomcat runs as `NT AUTHORITY\LocalService`**, which can't read the user
-  profile/repo — so the scripts are **bundled inside the WAR** (`WEB-INF/scripts`)
-  and the child processes run from the **container temp dir** (writable). This is
-  why the wizard passes an absolute `-WorkDir` to `compose_dashboard.ps1`.
-- **No local compile** of jrxml (drops the `jasperreports-lib` dependency); JRS
-  compiles server-side on deploy and `deploy_report.ps1` lints the SQL first.

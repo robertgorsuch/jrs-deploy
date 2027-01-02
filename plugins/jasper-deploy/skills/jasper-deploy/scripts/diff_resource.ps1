@@ -40,7 +40,7 @@
 
 .EXAMPLE
   # use in a gate -- nonzero exit on drift
-  .\diff_resource.ps1 -Uri /datasources/postgis_34_sample -Against expected\ds.json
+  .\diff_resource.ps1 -Uri /datasources/sales_pg -Against expected\ds.json
   if ($LASTEXITCODE) { throw "datasource drifted" }
 #>
 [CmdletBinding()]

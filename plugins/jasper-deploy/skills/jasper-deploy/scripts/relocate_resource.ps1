@@ -35,7 +35,7 @@
   4 the write failed (see the recover_run hint).
 
 .PARAMETER Source
-  Repository URI of the resource to copy/move, e.g. /reports/a/county_summary.
+  Repository URI of the resource to copy/move, e.g. /reports/a/orders_by_region.
 
 .PARAMETER TargetFolder
   Destination folder URI, e.g. /reports/b. The resource keeps its name.
@@ -53,8 +53,8 @@
   Actually write. Without it the plan is printed and nothing is written.
 
 .EXAMPLE
-  .\relocate_resource.ps1 -Source /reports/a/county_summary -TargetFolder /reports/b
-  .\relocate_resource.ps1 -Source /reports/a/county_summary -TargetFolder /reports/b -Move -Apply
+  .\relocate_resource.ps1 -Source /reports/a/orders_by_region -TargetFolder /reports/b
+  .\relocate_resource.ps1 -Source /reports/a/orders_by_region -TargetFolder /reports/b -Move -Apply
 #>
 [CmdletBinding()]
 param(

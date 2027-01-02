@@ -18,7 +18,7 @@
     3. PostgreSQL reachable: psql "select 1" (WARN if psql is not on PATH).
     4. Repo metadata DB (access events): connect to the "repoDb" from
        jrs.config.json (default localhost:5433/jasperserver) and count
-       jiaccessevent rows. WARN -- usage reporting is optional -- when
+       jiaccessevent rows. WARN -- repo metadata access is optional -- when
        unreachable, and also when the count is 0, which usually means the
        stale :5432 decoy DB rather than the live bundled PostgreSQL on :5433.
     5. JRS->DB connection (contexts): POST a jdbc descriptor built from the
@@ -45,7 +45,7 @@
    10. Environment profiles: every entry under jrs.config.json "environments"
        gets a GET rest_v2/serverInfo (profile keys shadow top-level ones) and
        its version is printed; WARN per unreachable profile.
-   11. Python on PATH; sqlglot + pypdfium2 importable (WARN if missing).
+   11. Python on PATH (WARN if missing).
    12. Key scripts present in scripts\.
 
 .PARAMETER ConfigPath
@@ -67,7 +67,7 @@ param(
     [string]$ServerUrl,
     [string]$User,
     [string]$Password,
-    [string]$Database = "postgis_34_sample",
+    [string]$Database = $(if ($env:PGDATABASE) { $env:PGDATABASE } else { "postgres" }),
     [string]$DbHost = "localhost",
     [string]$DbUser = "postgres",
     [string]$ConfigPath
@@ -215,9 +215,9 @@ Run-Check "PostgreSQL reachable" {
 Run-Check "repo metadata DB" {
     $psql = Get-Command psql -ErrorAction SilentlyContinue
     if (-not $psql) {
-        return @{ Status = "WARN"; Detail = "psql not on PATH; report_usage.ps1 unavailable" }
+        return @{ Status = "WARN"; Detail = "psql not on PATH; repo metadata queries (audit / access events) unavailable" }
     }
-    # Resolve like report_usage.ps1: "repoDb" in jrs.config.json -> defaults.
+    # Resolve "repoDb" in jrs.config.json -> defaults.
     $repo = $null
     $cfgObj = Get-DoctorConfig
     if ($cfgObj) { $repo = $cfgObj.repoDb }
@@ -227,7 +227,7 @@ Run-Check "repo metadata DB" {
     $rUser = if ($repo -and $repo.user)     { $repo.user }     else { "postgres" }
     $out = & psql -h $rHost -p $rPort -U $rUser -d $rDb -X -tAc "select count(*) from jiaccessevent" 2>&1
     if ($LASTEXITCODE -ne 0) {
-        return @{ Status = "WARN"; Detail = "unreachable ($rUser@${rHost}:${rPort}/$rDb): $("$out".Trim()) -- report_usage.ps1 will not work; live metadata DB is the JRS-bundled PostgreSQL on :5433" }
+        return @{ Status = "WARN"; Detail = "unreachable ($rUser@${rHost}:${rPort}/$rDb): $("$out".Trim()) -- repo metadata queries will not work; live metadata DB is the JRS-bundled PostgreSQL on :5433" }
     }
     $n = "$out".Trim()
     if ($n -eq "0") {
@@ -377,7 +377,7 @@ Run-Check "repo DB port (webapp config)" {
         $cHost = if ($repo.host) { [string]$repo.host } else { "localhost" }
         $cDb   = if ($repo.database) { [string]$repo.database } else { "jasperserver" }
         if ($cPort -ne $aPort -or $cDb -ne $aDb) {
-            return @{ Status = "WARN"; Detail = "jrs.config.json repoDb says ${cHost}:${cPort}/$cDb but $src says ${aHost}:${aPort}/$aDb -- fix repoDb.port/database or report_usage.ps1 reads the wrong DB. $detail" }
+            return @{ Status = "WARN"; Detail = "jrs.config.json repoDb says ${cHost}:${cPort}/$cDb but $src says ${aHost}:${aPort}/$aDb -- fix repoDb.port/database or psql queries read the wrong DB. $detail" }
         }
         $detail += "; repoDb agrees"
     } else {
@@ -427,30 +427,19 @@ foreach ($envName in $envProfiles) {
     }
 }
 
-# --- 6. Python + analysis libs -------------------------------------------------
-Run-Check "Python (sqlglot, pypdfium2)" {
+# --- 6. Python ------------------------------------------------------------------
+Run-Check "Python" {
     $py = Get-Command (Get-JrsPython) -ErrorAction SilentlyContinue
     if (-not $py) {
-        return @{ Status = "WARN"; Detail = "$(Get-JrsPython) not on PATH; scaffold_*.py / lineage / baselines unavailable" }
+        return @{ Status = "WARN"; Detail = "$(Get-JrsPython) not on PATH; scaffold_*.py / gen_dashboard.py unavailable" }
     }
     $pyver = (& (Get-JrsPython) --version 2>&1) -replace "Python ", ""
-    $libs = @{}
-    foreach ($m in @("sqlglot", "pypdfium2")) {
-        & (Get-JrsPython) -c "import $m" 2>$null
-        $libs[$m] = ($LASTEXITCODE -eq 0)
-    }
-    $have = ($libs.GetEnumerator() | Where-Object { $_.Value } | ForEach-Object { $_.Key })
-    $miss = ($libs.GetEnumerator() | Where-Object { -not $_.Value } | ForEach-Object { $_.Key })
-    if ($miss.Count -gt 0) {
-        $d = "python $($pyver.Trim()); missing: $($miss -join ', ') (sqlglot=column lineage, pypdfium2=visual baselines)"
-        return @{ Status = "WARN"; Detail = $d }
-    }
-    return @{ Status = "PASS"; Detail = "python $($pyver.Trim()); $($have -join ', ') importable" }
+    return @{ Status = "PASS"; Detail = "python $($pyver.Trim())" }
 }
 
 # --- 7. Key scripts present ----------------------------------------------------
 Run-Check "key scripts present" {
-    $need = @("scaffold_jrxml.py", "deploy_report.ps1", "lint_jrxml.ps1", "smoke_test.ps1", "extract_lineage.py")
+    $need = @("scaffold_jrxml.py", "deploy_report.ps1", "lint_jrxml.ps1", "smoke_test.ps1", "promote.ps1")
     $missing = $need | Where-Object { -not (Test-Path (Join-Path $PSScriptRoot $_)) }
     if ($missing.Count -gt 0) {
         return @{ Status = "FAIL"; Detail = "missing in scripts/: $($missing -join ', ')" }

@@ -46,6 +46,7 @@ psql must be on PATH; the DB password is read from PGPASSWORD.
 import argparse
 import csv
 import io
+import os
 import re
 import subprocess
 import sys
@@ -227,7 +228,8 @@ def main():
                     "if omitted here, defaults to 'JDBCDataSource')")
     ap.add_argument("--label", help="itemGroup label (default: --name)")
     ap.add_argument("--out", help="output schema.xml path (default: <name>_schema.xml)")
-    ap.add_argument("--db", default="postgis_34_sample")
+    ap.add_argument("--db", default=os.environ.get("PGDATABASE", "postgres"),
+                    help="database to introspect (default: $PGDATABASE, else postgres)")
     ap.add_argument("--host", default="localhost")
     ap.add_argument("--port", default="5432")
     ap.add_argument("--user", default="postgres")

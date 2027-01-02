@@ -12,7 +12,7 @@ ladder from any version, platform cliffs, pain-point mitigations, pre-upgrade
 checklist) see `upgrade-migration-playbook.md`; per-era source detail lives in
 `version-archive/{platform-evolution,upgrade-procedures,relnotes-install-deltas}.md`.
 
-Source abbreviations (all files in C:\Users\rgorsuch\tx-geocoder\docs\):
+Source abbreviations (all files in the local, gitignored docs/ corpus):
 - 9.0 RN   = js-jrs_9.0.0_relnotes.pdf
 - 10.1 RN  = js-jrs_10.1.0_relnotes.pdf
 - 9.0 PS   = js-jrs_9.0.0_platform-support-commercial.pdf

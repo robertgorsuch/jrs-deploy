@@ -71,7 +71,7 @@ relative `out\dash_build`). Earlier it joined the work dir with `Get-Location`
 unconditionally, so an absolute `-WorkDir` produced an invalid `C:\cwd\C:\abs`
 path and `ExtractToDirectory` threw "the given path's format is not supported";
 that's fixed — pass an absolute `-WorkDir` when the caller's CWD isn't writable
-(e.g. the web wizard runs it from the Tomcat temp dir).
+(e.g. when it runs from a service account's temp dir).
 
 ## Gotcha — `resource.in.use` (403)
 A report that is already a dashlet of an **existing** dashboard is
@@ -95,7 +95,7 @@ controls) authoring is still a manual designer step:
    service (the archive is the designer's own output, so it re-imports and renders
    identically — ideal for dev→prod promotion across servers):
 ```powershell
-& $skill\export_resource.ps1 -Uri /reports/geocoder/sales_dashboard -Out backups\sales_dashboard.zip
+& $skill\export_resource.ps1 -Uri /reports/sales/sales_dashboard -Out backups\sales_dashboard.zip
 & $skill\import_resource.ps1 -Zip backups\sales_dashboard.zip      # -Update:$false to fail on existing
 ```
 `export_resource.ps1`: POST `/rest_v2/export` `{uris,parameters}` → `{id}`, polls
@@ -217,7 +217,7 @@ every resource to `out/backups` before deleting it and journals the run, so
 Use the HTML5 viewer (NOT a `flow.html` flow — there is no `dashboardRuntimeFlow`;
 that errors "No flow definition found"). The resource URI goes in the
 **URL-encoded hash fragment**:
-`http://localhost:8081/jasperserver-pro/dashboard/viewer.html#%2Freports%2Fgeocoder%2Fsales_dashboard`
+`http://localhost:8081/jasperserver-pro/dashboard/viewer.html#%2Freports%2Fsales%2Fsales_dashboard`
 
 ## Scope summary
 A dashboard of **report dashlets** is fully scripted (`build_dashlets.ps1

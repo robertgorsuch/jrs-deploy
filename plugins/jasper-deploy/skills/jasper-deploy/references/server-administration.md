@@ -131,7 +131,7 @@ export service instead (see export-import.md/gotchas G25).
 ### Audit vs access vs monitoring events
 Three distinct subsystems - don't conflate:
 - Access events: lightweight last-modified/"who ran what" records
-  (jiaccessevent in the metadata DB; report_usage.ps1 reads it - see
+  (jiaccessevent in the metadata DB; query it with psql - see
   admin-and-scheduling.md). Exported with `--include-access-events`.
 - Audit: detailed per-event records (login/logout, report run incl. SQL and
   params, resource CRUD...); event list defined in
@@ -270,9 +270,9 @@ a non-zero exit. Optional inputs come from `jrs.config.json`
 | `server settings (REST)` | `/rest_v2/settings/globalConfiguration` + `domainWhitelist` attribute | REST settings unreadable; unset whitelist means Visualize.js cross-origin embeds 403 |
 | `JR runtime jars` | `jrLibDir` contents | n/a (FAIL) |
 | `chart-customizer jar` | `<jrsWebappDir>/WEB-INF/lib/actian-chart-customizers.jar` vs the bundled `chart_customizers/` jar, SHA-256 | absent (only bar-gradient reports need it) or STALE - copy the bundled jar over it and restart Tomcat |
-| `repo DB port (webapp config)` | the jdbc URL in `<jrsWebappDir>/META-INF/context.xml` (fallback `WEB-INF/js.jdbc.properties`) | webapp dir unknown, or `repoDb` in jrs.config.json disagrees with what the server actually uses. The bundled PostgreSQL often listens on a NON-default port such as 5433; never assume 5432 - `report_usage.ps1` and check 3b read `repoDb` |
+| `repo DB port (webapp config)` | the jdbc URL in `<jrsWebappDir>/META-INF/context.xml` (fallback `WEB-INF/js.jdbc.properties`) | webapp dir unknown, or `repoDb` in jrs.config.json disagrees with what the server actually uses. The bundled PostgreSQL often listens on a NON-default port such as 5433; never assume 5432 - check 3b reads `repoDb` |
 | `env profile '<name>'` | GET `rest_v2/serverInfo` per `environments` entry (profile keys shadow top-level ones, `passwordCommand` honoured) | that profile is unreachable - `promote.ps1 -ToEnv <name>` will fail. The version printed per profile is what `version-matrix.md` section 4 wants compared before a promotion (never promote newer -> older) |
-| `Python (sqlglot, pypdfium2)` | `python -c "import ..."` | lineage / visual baselines unavailable |
+| `Python` | `python --version` | scaffold_*.py / gen_dashboard.py unavailable |
 | `key scripts present` | `scripts/` | n/a (FAIL) |
 
 Limits: the webapp checks only see a LOCAL exploded war (set `jrsWebappDir`;
