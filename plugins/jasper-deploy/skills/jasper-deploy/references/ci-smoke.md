@@ -14,16 +14,11 @@ a multi-table **Domain with a join** -> creates a non-JDBC (**jndi**) datasource
 -> deploys a UI **theme** -> creates an **AWS** datasource -> deploys a report
 with **cascading query input controls** (asserts the child option count changes
 per parent) -> sets + clears **permissions** -> server **attribute** CRUD ->
-creates a **Mondrian** schema + connection -> scaffolds a **Visualize.js embed**
-page (offline content check) -> creates a datasource with **`-Test`** (the
-`/contexts` service opens the live connection first) -> fetches a report
-**thumbnail** -> runs a **diagnostic collector** lifecycle (start/stop/download
-zip/delete) -> tears down. It asserts each of the **24 steps** under a throwaway
-`/reports/_smoke` folder (the theme lives under `/themes`), and cleans
-everything up at the end. When the **jasper-wizard** WAR is deployed
-next to JRS an extra `wizard-api` step also runs (GET `/jasper-wizard/api/health`,
-`/api/summary`, `/api/datasources` must all return 200); on machines without the
-wizard it is skipped, not failed.
+creates a **Mondrian** schema + connection -> creates a datasource with
+**`-Test`** (the `/contexts` service opens the live connection first) -> fetches
+a report **thumbnail** -> tears down. It asserts each of the **22 steps** under a
+throwaway `/reports/_smoke` folder (the theme lives under `/themes`), and cleans
+everything up at the end.
 
 ## Prerequisites for a fresh clone
 Before the test can pass on a freshly cloned machine, two things must already be
@@ -31,9 +26,8 @@ set up (the test does not create them):
 1. `jrs.config.json` in the skill root -- copy `jrs.config.example.json` to
    `jrs.config.json` and fill in the password (`superuser`) and `jrLibDir`. It is
    gitignored. See `SKILL.md` (Credentials).
-2. The two sample databases AND their JRS datasource bindings -- `foodmart`
-   (`/public/Samples/Data_Sources/FoodmartDataSource`) and `postgis_34_sample`
-   (`/datasources/postgis_34_sample`). See **`references/seed-data.md`** for load
+2. The `foodmart` sample database AND its JRS datasource binding
+   (`/public/Samples/Data_Sources/FoodmartDataSource`). See **`references/seed-data.md`** for load
    and verification steps.
 
 The test also needs `$env:PGPASSWORD` set (the DB password, `postgres`) in the
@@ -89,8 +83,8 @@ agent). Add a crontab line (`crontab -e`) that sets the DB password, cd's to the
 repo, and tees a timestamped log:
 ```sh
 30 6 * * *  PGPASSWORD=postgres /usr/local/bin/pwsh -NoProfile \
-  -File "$HOME/tx-geocoder/plugins/jasper-deploy/skills/jasper-deploy/scripts/smoke_test.ps1" \
-  > "$HOME/tx-geocoder/out/smoke-logs/smoke_$(date +\%Y\%m\%d_\%H\%M\%S).log" 2>&1
+  -File "$HOME/<repo>/plugins/jasper-deploy/skills/jasper-deploy/scripts/smoke_test.ps1" \
+  > "$HOME/<repo>/out/smoke-logs/smoke_$(date +\%Y\%m\%d_\%H\%M\%S).log" 2>&1
 ```
 (`brew install powershell` provides `pwsh`; use `which pwsh` for its path. The JRS
 server and PostgreSQL must be running on this host.)

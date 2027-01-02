@@ -40,8 +40,8 @@
 .EXAMPLE
   .\run_report_async.ps1 -ReportUri /reports/foodmart/top_5_customers_revenue
 .EXAMPLE
-  .\run_report_async.ps1 -ReportUri /reports/geocoder/county_summary_param `
-      -Format xlsx -Parameters @{ minEdges = 50000 } -OutFile out\county.xlsx
+  .\run_report_async.ps1 -ReportUri /reports/sales/orders_by_region_param `
+      -Format xlsx -Parameters @{ minOrders = 100 } -OutFile out\orders.xlsx
 #>
 [CmdletBinding()]
 param(

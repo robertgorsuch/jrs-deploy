@@ -24,7 +24,7 @@
 
   Credentials resolve: params -> JRS_URL/JRS_USER/JRS_PASS -> jrs.config.json.
 
-.PARAMETER Uri            Repository URI for the Domain, e.g. /domains/tx_counties.
+.PARAMETER Uri            Repository URI for the Domain, e.g. /domains/sales.
 .PARAMETER SchemaFile     Local schema.xml (from scaffold_domain_schema.py).
 .PARAMETER DataSourceUri  Existing JDBC datasource URI the Domain reads from.
 .PARAMETER Label          Domain label (default: the URI leaf).

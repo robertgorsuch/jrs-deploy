@@ -192,7 +192,7 @@ datasource descriptor to `/contexts` and the server OPENS the connection.
   server key — a support bundle, not casual reading).
 - `GET /diagnostic/collectors` (list; `204` when none);
   `DELETE /diagnostic/collectors/{id}` — **a bare collection DELETE removes ALL
-  collectors** (G53). Wrapped by `manage_diagnostic.ps1`.
+  collectors** (G53). No wrapper script since 2.0 (see admin-and-scheduling.md).
 
 ## alerts — data-threshold notifications  **[verified]** (create→list→get→delete; ref p.235)
 The data-driven sibling of `jobs`: fire when a watched report element's value
@@ -785,19 +785,17 @@ endpoints mapped above (`import / export`, `permissions`, `alerts`, `options`,
   earlier.
 - Cause: JRS account lockout. 10 failed logins disable the account
   (`jiuser.enabled = false`); a client retrying with a STALE password (the
-  classic culprit: a deployed jasper-wizard WAR whose `web.xml` still holds the
-  old `jrsPass` after a password change, failing once per proxied request)
+  classic culprit: a long-running client or service whose config still holds
+  the old password after a password change, failing once per request)
   burns through the 10 in seconds. The lockout does NOT auto-expire, and no
   org admin can re-enable the root `superuser` via REST.
 - Fix: re-enable directly in the repo metadata DB (the bundled Postgres, on the
   port from `jrs.config.json` -- see G59): `UPDATE jiuser SET enabled=true,
   numberoffailedloginattempts=0 WHERE username='superuser';` -- then fix the
   stale-credential client.
-- Handled-by: `webapp/jasper-wizard/build.ps1` patches the assembled
-  `web.xml`'s JRS connection from the skill's gitignored `jrs.config.json` at
-  build time, so a rebuilt wizard always matches the local server creds; the
-  smoke test's `wizard-api` step catches the drift before it can lock the
-  account.
+- Handled-by: N/A -- keep every client reading credentials from
+  `jrs.config.json` / `passwordCommand` so a password change lands everywhere
+  at once.
 
 ### G52
 - Symptom: `POST /rest_v2/contexts` (datasource connection test) fails `415
@@ -823,26 +821,25 @@ endpoints mapped above (`import / export`, `permissions`, `alerts`, `options`,
   among live collectors.
 - Fix: always delete by id (`-Id`); treat the zip as a support bundle; use a
   fresh name per run.
-- Handled-by: `manage_diagnostic.ps1` (requires `-Id` unless `-All`; notes the
-  encryption; documents the name rule).
+- Handled-by: N/A (no wrapper since 2.0) -- DELETE by id only.
 
 ### G54
 - Symptom: every type-filtered repository search
   (`resources?type=jdbcDataSource`, `jndiJdbcDataSource`, ...) suddenly `500`s
   with `ClassCastException: Cannot cast RepoJdbcDataSource to
-  RepoResourceItemBase` -- single GETs and `q=` text search still work, the
-  wizard's datasource list breaks, and clearing caches via
+  RepoResourceItemBase` -- single GETs and `q=` text search still work, any
+  datasource-listing client breaks, and clearing caches via
   `DELETE /caches/{id}` does nothing.
 - Cause: a diagnostic collector started at **verbosity HIGH** (JRS 10.0.0
   server bug). Bisected live: the search breaks the moment the HIGH collector
   STARTS and stays broken after stop/delete; a full LOW-verbosity lifecycle
   (start->stop->download->delete) is clean.
 - Fix: restart Tomcat (only cure), and use `LOW` verbosity for collectors.
-- Handled-by: `manage_diagnostic.ps1` defaults to `LOW` and warns on `HIGH`;
-  the smoke's `diagnostic` step runs the LOW lifecycle.
+- Handled-by: N/A (no wrapper since 2.0) -- never start a `HIGH` collector on
+  10.0.0.
 
 ### G59
-- Symptom: `psql`, `report_usage.ps1` or `doctor.ps1` connect to a `jasperserver`
+- Symptom: `psql` or `doctor.ps1` connect to a `jasperserver`
   database that is EMPTY or stale (no `jiauditevent` rows, old users), or the
   G51 lockout `UPDATE` "succeeds" but the account stays locked.
 - Cause: the JRS-bundled PostgreSQL may listen on a NON-default port, and a

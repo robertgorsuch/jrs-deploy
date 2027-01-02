@@ -28,7 +28,7 @@
   role-users, include-access-events, etc.
 
 .EXAMPLE
-  .\export_resource.ps1 -Uri /reports/geocoder/sales_dashboard -Out backups\sales_dashboard.zip
+  .\export_resource.ps1 -Uri /reports/sales/sales_dashboard -Out backups\sales_dashboard.zip
 #>
 [CmdletBinding()]
 param(

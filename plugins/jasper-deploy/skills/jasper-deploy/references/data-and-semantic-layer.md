@@ -8,9 +8,9 @@ A report needs a JDBC datasource on the server to run. Create it once (the
 PostgreSQL driver ships with JRS):
 ```powershell
 & $skill\create_datasource.ps1 `
-    -Uri /datasources/postgis_34_sample `
-    -Label "PostGIS 34 Sample" `
-    -Database postgis_34_sample -DbUser postgres -DbPassword postgres
+    -Uri /datasources/sales_pg `
+    -Label "Sales (PostgreSQL)" `
+    -Database sales -DbUser postgres -DbPassword postgres
 ```
 Defaults target PostgreSQL `localhost:5432`; override with `-DbHost -DbPort
 -DbUser -DbPassword`, or pass a full `-ConnectionUrl` and `-DriverClass` for
@@ -42,7 +42,7 @@ Also emits `jndi|bean|custom|virtual|aws` descriptors (the matching
 & $skill\create_datasource.ps1 -Type bean    -Uri /datasources/fm_bean -BeanName myDsBean -BeanMethod getDataSource
 & $skill\create_datasource.ps1 -Type custom  -Uri /datasources/cds -ServiceClass com.acme.MyDsService -Properties @{k="v"}
 & $skill\create_datasource.ps1 -Type virtual -Uri /datasources/combined `
-    -SubDataSources ([ordered]@{ fm='/public/Samples/Data_Sources/FoodmartDataSource'; pg='/datasources/postgis_34_sample' })
+    -SubDataSources ([ordered]@{ fm='/public/Samples/Data_Sources/FoodmartDataSource'; pg='/datasources/sales_pg' })
 & $skill\create_datasource.ps1 -Type aws     -Uri /datasources/rds -DbInstanceIdentifier mydb `
     -Database foodmart -AccessKey AKIA... -SecretKey ...   # -Region defaults to us-east-1.amazonaws.com
 ```

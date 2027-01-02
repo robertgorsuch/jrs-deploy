@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Verify a deployed report by what it actually produces -- HTTP success, content
-  (row count / expected text in the CSV export), and an optional visual baseline.
+  (row count / expected text in the CSV export).
 
 .DESCRIPTION
   A 200 + %PDF- only proves the report ran, not that it has the right content.
@@ -9,9 +9,6 @@
     * the chosen format returns 200 with the right magic bytes + non-trivial size;
     * (optional) the CSV export has >= -MinRows data rows and contains every
       -Contains string;
-    * (optional) page 1 rasterized matches a committed -Baseline PNG within
-      -MaxPixelDiff (mean abs pixel difference). With -UpdateBaseline (or a
-      missing baseline) the current render is saved as the baseline.
   Throws on any failed assertion; prints a PASS/FAIL line per check.
 
 .PARAMETER Uri
@@ -22,8 +19,7 @@
 
 .EXAMPLE
   .\verify_report.ps1 -Uri /reports/foodmart/foodmart_top_categories `
-      -MinRows 10 -Contains "Vegetables","Snack Foods" `
-      -Baseline baselines\top_categories.png
+      -MinRows 10 -Contains "Vegetables","Snack Foods"
 #>
 [CmdletBinding()]
 param(
@@ -32,9 +28,6 @@ param(
     [int]$MinRows = 0,
     [string[]]$Contains,
     [hashtable]$Params,
-    [string]$Baseline,
-    [double]$MaxPixelDiff = 2.0,
-    [switch]$UpdateBaseline,
     [string]$OutDir = "out/verify",
     [string]$ServerUrl,
     [string]$User,
@@ -86,26 +79,6 @@ if ($MinRows -gt 0 -or $Contains) {
         if ($text -like "*$needle*") { Write-Host "PASS contains '$needle'" }
         else { Write-Host "FAIL contains '$needle'"; $fails += "contains:$needle" }
     }
-}
-
-# --- 3. visual baseline -------------------------------------------------------
-if ($Baseline) {
-    $pdf = Join-Path $OutDir "$rname.pdf"
-    if ($Format -ne "pdf" -or -not (Test-Path $pdf)) {
-        # Hard-check here: a 404/500 body masquerading as a PDF would make the
-        # pixel-diff meaningless, so throw rather than rasterize garbage.
-        Invoke-JrsDownload -Jrs $jrs -Url "$base.pdf$qs" -OutFile $pdf | Out-Null
-    }
-    $png = Join-Path $OutDir "$rname.page1.png"
-    $args = @("$PSScriptRoot/pdf_verify.py", "--pdf", $pdf, "--png", $png,
-              "--baseline", $Baseline, "--max-diff", "$MaxPixelDiff")
-    if ($UpdateBaseline) { $args += "--update" }
-    # run under Continue: a stray Python warning on stderr would otherwise abort
-    # this Stop-mode script even on a clean exit. Judge by the exit code.
-    & { $ErrorActionPreference = "Continue"; $script:vout = (& (Get-JrsPython) @args 2>&1 | Out-String).Trim() }
-    $vcode = $LASTEXITCODE
-    if ($vcode -eq 0) { Write-Host "PASS visual   $vout" }
-    else { Write-Host "FAIL visual   $vout"; $fails += "visual" }
 }
 
 Write-Host ""

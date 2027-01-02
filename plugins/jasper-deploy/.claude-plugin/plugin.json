@@ -1,7 +1,7 @@
 {
   "name": "jasper-deploy",
-  "version": "1.4.1",
-  "description": "Design, compile, and deploy JasperReports artifacts to JasperReports Server over REST v2: scaffold JR7 jrxml from SQL, lint/compile/deploy reports and dashboards, manage datasources, Domains, OLAP, themes, input controls, scheduling, permissions, and STAGE/PROD promotion. Includes a doc-derived reference library covering JRS 4.7 through 10.1 (version deltas, upgrade/migration playbook, authentication, hardening, Domains, Visualize.js).",
+  "version": "2.0.0",
+  "description": "Create, deploy, and orchestrate JasperReports Server 10.0 artifacts over REST v2: scaffold JR7 jrxml from SQL, lint/compile/deploy/verify reports, compose dashboards, manage datasources, Domains, ad hoc views, OLAP, themes, input controls, schedules, permissions and users/roles/orgs, and promote or reconcile resources between STAGE/PROD with plan-by-default, journaled, rollback-able runs.",
   "author": {
     "name": "Robert Gorsuch",
     "url": "https://github.com/robertgorsuch"
@@ -17,8 +17,8 @@
     "dashboards",
     "business-intelligence",
     "rest-api",
-    "postgresql",
-    "deployment"
+    "deployment",
+    "orchestration"
   ],
   "skills": "./skills/"
 }

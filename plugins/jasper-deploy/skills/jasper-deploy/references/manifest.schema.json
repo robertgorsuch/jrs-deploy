@@ -35,7 +35,7 @@
   "properties": {
     "db": {
       "type": "string",
-      "description": "PostgreSQL database name used when scaffolding report tiles (column introspection runs against it). Default postgis_34_sample."
+      "description": "PostgreSQL database name used when scaffolding report tiles (column introspection runs against it). Default: $PGDATABASE, else postgres."
     },
     "host": {
       "type": "string",

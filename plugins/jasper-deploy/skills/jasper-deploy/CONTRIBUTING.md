@@ -20,7 +20,6 @@ rejected-and-resubmitted round trips.
 | `references/version-archive/` | Per-era distillations of the vendor PDF corpus | Page-cited facts only; note contradictions, do not resolve them silently |
 | `tests/` | Pester unit tests (offline) | New script logic gets a test; must pass without a live server |
 | `fixtures/` | Exemplar jrxml/manifests | Add an exemplar when you add a new construct |
-| `baselines/` | PNG visual baselines for `verify_report.ps1 -Baseline` | Regenerate, never hand-edit |
 | `jrs.config.example.json` | Config template | Add new keys here with placeholder values; real `jrs.config.json` is gitignored |
 
 ## Security and secrets (read first)
@@ -43,7 +42,7 @@ push and PR — but do not rely on it to catch you.
 
 Scripts run on Windows PowerShell 5.1 and PowerShell 7 (`pwsh`) on
 Windows/macOS/Linux. You need: JDK 11+, `psql` 14, `curl` 8.x, Python 3
-with `sqlglot` + `pypdfium2`, a local JasperReports 7.0.6 jar directory
+(stdlib only), a local JasperReports 7.0.6 jar directory
 (`jrLibDir` in config or `JR_LIB_DIR`), and for live testing a reachable
 JasperReports Server + PostgreSQL. Verify readiness:
 
@@ -81,10 +80,10 @@ JasperReports Server + PostgreSQL. Verify readiness:
 - [ ] Capability-map row in `SKILL.md` + section in the matching
       `references/*.md`
 - [ ] `smoke_test.ps1` passes against a live server (it runs check_docs +
-      Pester first, then the ~24-step lifecycle under `/reports/_smoke`)
-- [ ] If parameters or stdout shape changed: the jasper-wizard handler that
-      calls the script is checked (`references/admin-and-scheduling.md`,
-      "Web wizard")
+      Pester first, then the ~22-step lifecycle under `/reports/_smoke`)
+- [ ] If parameters or stdout shape changed: callers inside the skill
+      (`build_dashlets.ps1`, `promote.ps1`, `reconcile.ps1`, `smoke_test.ps1`)
+      are updated
 
 **Reference/doc change**
 - [ ] `& scripts/check_docs.ps1` passes (validates every link, script
@@ -102,8 +101,7 @@ JasperReports Server + PostgreSQL. Verify readiness:
 **New jrxml construct or template**
 - [ ] Lints clean; compiles (`compile_jrxml.ps1`); deploys and fills on a
       live server
-- [ ] Exemplar added to `fixtures/`; visual baseline via `pdf_verify.py`
-      if render-sensitive
+- [ ] Exemplar added to `fixtures/`
 
 ## Opening a useful issue
 
@@ -130,7 +128,7 @@ a documented fix. One issue per problem.
 - Include the relevant "definition of done" checklist in the PR
   description, checked off. If `smoke_test.ps1` could not run (no live
   server), say so explicitly — do not skip silently.
-- Regenerate derived artifacts from source (baselines, docx renders); never
+- Regenerate derived artifacts from source (compiled jars, test recordings); never
   hand-edit them.
 - CI (gitleaks secret scan) must be green before review starts.
 

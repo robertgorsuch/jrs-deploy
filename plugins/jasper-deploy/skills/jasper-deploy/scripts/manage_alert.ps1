@@ -27,7 +27,7 @@
 
 .PARAMETER ReportUri
   Repository URI of the report unit the alert runs, e.g.
-  /reports/geocoder/county_summary. Required for create; optional filter for list.
+  /reports/sales/orders_by_region. Required for create; optional filter for list.
 
 .PARAMETER Id
   Numeric alert id (required for get/delete).
@@ -77,12 +77,12 @@
   Recurring evaluation cadence (MINUTE|HOUR|DAY|WEEK).
 
 .EXAMPLE
-  .\manage_alert.ps1 -ReportUri /reports/geocoder/county_summary `
+  .\manage_alert.ps1 -ReportUri /reports/sales/orders_by_region `
       -Label "Edge count too high" -ElementUuid 5b1c... -Operator greater `
       -Threshold 500000 -MailTo ops@example.com
 
 .EXAMPLE
-  .\manage_alert.ps1 -Action list -ReportUri /reports/geocoder/county_summary
+  .\manage_alert.ps1 -Action list -ReportUri /reports/sales/orders_by_region
   .\manage_alert.ps1 -Action delete -Id 7
 #>
 [CmdletBinding()]

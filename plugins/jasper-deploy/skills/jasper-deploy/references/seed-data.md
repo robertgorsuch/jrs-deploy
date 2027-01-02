@@ -1,10 +1,10 @@
-# Seed data: the two sample databases this skill depends on
+# Seed data: the Foodmart sample database
 
-Nearly every example in `SKILL.md`, the reference reports under `report\`, and
-`scripts/smoke_test.ps1` query one of two local PostgreSQL databases. A fresh
-clone of this machine's setup MUST have both databases loaded, and both bound as
-JasperReports Server datasources, or the examples and the smoke test will fail at
-fill time with empty results or a `relation does not exist` error.
+The dashboard examples and `scripts/smoke_test.ps1` query the local `foodmart`
+PostgreSQL database. A fresh clone MUST have it loaded and bound as a
+JasperReports Server datasource, or the smoke test will fail at fill time with
+empty results or a `relation does not exist` error. Other examples use a
+placeholder `sales` database -- substitute your own.
 
 Connection used everywhere (PostgreSQL on this machine):
 - host `localhost`, port `5432`, user `postgres`
@@ -13,7 +13,6 @@ Connection used everywhere (PostgreSQL on this machine):
 JRS datasource bindings (created once with `scripts/create_datasource.ps1`, or
 the shipped sample for Foodmart):
 - foodmart           -> `/public/Samples/Data_Sources/FoodmartDataSource`
-- postgis_34_sample  -> `/datasources/postgis_34_sample`
 
 ---
 
@@ -73,62 +72,9 @@ missing:
 
 ---
 
-## 2. `postgis_34_sample` -- the PostGIS TIGER geocoder sample
-
-**Purpose.** The PostGIS TIGER geocoder sample database (the project's namesake,
-"tx-geocoder"). It backs the geocoder / Texas reports (`report\county_summary*`,
-`report\tx_*`, `report\metro_population*`, the FusionMaps Texas choropleth) and
-is the default database for `scaffold_jrxml.py`. Bound in JRS as
-`/datasources/postgis_34_sample`.
-
-**Key tables** (52 tables across the `tiger`, `tiger_data`, and `public`
-schemas -- the standard TIGER geocoder layout):
-- `tiger.county`, `tiger.state`, `tiger.place`, `tiger.zip_lookup`,
-  `tiger.loader_*` -- the national TIGER reference + loader-control tables.
-- `tiger_data.tx_edges`, `tiger_data.tx_faces`, `tiger_data.tx_addr`,
-  `tiger_data.tx_featnames`, `tiger_data.tx_bg` (block groups), etc. -- the
-  loaded **Texas** (state FIPS `48`) geometry/address data.
-- the PostGIS extension objects (`spatial_ref_sys`, etc.) in `public`.
-
-**Verification (psql):**
-```powershell
-$env:PGPASSWORD = "postgres"
-# count tables across all schemas -- expect 52
-psql -h localhost -U postgres -d postgis_34_sample -t -c `
-  "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('tiger','tiger_data','public');"
-# confirm the geocoder reference table exists (and Texas is present)
-psql -h localhost -U postgres -d postgis_34_sample -t -c `
-  "SELECT to_regclass('tiger.county') IS NOT NULL AS has_county,
-          count(*) FILTER (WHERE statefp='48') AS tx_counties FROM tiger.county;"
-# confirm the loaded Texas edge data
-psql -h localhost -U postgres -d postgis_34_sample -t -c `
-  "SELECT to_regclass('tiger_data.tx_edges');"
-```
-
-**(Re)loading.** This DB is produced by the **PostGIS Tiger geocoder** loader,
-not by anything in this repo -- obtain the procedure from the PostGIS Tiger
-geocoder documentation:
-1. Create a PostGIS-enabled database and enable the geocoder extensions:
-   `CREATE EXTENSION postgis; CREATE EXTENSION fuzzystrmatch;
-    CREATE EXTENSION postgis_tiger_geocoder;` (and `address_standardizer` if used).
-2. Generate the nation + state load scripts with the geocoder's loader functions
-   (`Loader_Generate_Nation_Script`, `Loader_Generate_Script` for state `'TX'`),
-   which download the Census TIGER shapefiles and `shp2pgsql` them into
-   `tiger_data`. Obtain the exact generator invocation and prerequisites
-   (`wget`/`unzip`/`shp2pgsql` on PATH, the `loader_platform` row) from the
-   PostGIS Tiger geocoder docs -- do not hand-write the COPY/shp2pgsql commands.
-
-After loading, (re)create the JRS binding if missing:
-```powershell
-& scripts\create_datasource.ps1 -Uri /datasources/postgis_34_sample `
-    -Label "PostGIS 34 Sample" -Database postgis_34_sample -DbUser postgres -DbPassword postgres
-```
-
----
-
 ## Cross-references
-- `scripts/create_datasource.ps1` -- create either JRS datasource binding.
-- `references/ci-smoke.md` -- the smoke test assumes both DBs and both bindings
-  exist; a fresh clone must seed these first (plus `jrs.config.json`).
+- `scripts/create_datasource.ps1` -- create the JRS datasource binding.
+- `references/ci-smoke.md` -- the smoke test assumes the `foodmart` DB and its
+  binding exist; a fresh clone must seed these first (plus `jrs.config.json`).
 - `SKILL.md` (Domains, OLAP/Mondrian) -- the Foodmart Domain and Mondrian
   examples both target `FoodmartDataSource` / the `foodmart` DB.

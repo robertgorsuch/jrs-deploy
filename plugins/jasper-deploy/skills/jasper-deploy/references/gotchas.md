@@ -125,7 +125,6 @@ ASCII only. Terse on purpose.
 | G46 | alert create 400 | `toAddresses` wrapper; `baseOutputFilename` required | `{address:[...]}` + filename | [jrs-rest-api.md#g46](jrs-rest-api.md#g46) |
 | G47 | saved option values not applied | `?reportOptions=` does nothing | run the option's own URI | [jrs-rest-api.md#g47](jrs-rest-api.md#g47) |
 | G48 | JR Library sample renders blank | harness params missing | pass params or bake defaults | [jrs-rest-api.md#g48](jrs-rest-api.md#g48) |
-| G49 | `make_docx.ps1` path / format / inline-if failure | Word COM wants absolute paths; 16/17 codes; PS 5.1 parse | resolve paths, use codes, variable first | [#g49](#g49) |
 
 ## Environment
 
@@ -136,7 +135,7 @@ ASCII only. Terse on purpose.
 | G52 | `POST /contexts` 415 | guessed media type | descriptor's own `repository.<type>+json` | [jrs-rest-api.md#g52](jrs-rest-api.md#g52) |
 | G53 | collectors vanish / encrypted log / dup name | bare DELETE; server-key encryption; unique names | delete by id; support bundle; fresh name | [jrs-rest-api.md#g53](jrs-rest-api.md#g53) |
 | G54 | type-filtered searches 500 after a collector | HIGH-verbosity collector bug | restart Tomcat; use LOW | [jrs-rest-api.md#g54](jrs-rest-api.md#g54) |
-| G59 | psql / `report_usage.ps1` reach an EMPTY or stale metadata DB | bundled Postgres on a non-default port; a decoy on 5432 | read the port from `context.xml`, never assume 5432 | [jrs-rest-api.md#g59](jrs-rest-api.md#g59) |
+| G59 | psql / `doctor.ps1` reach an EMPTY or stale metadata DB | bundled Postgres on a non-default port; a decoy on 5432 | read the port from `context.xml`, never assume 5432 | [jrs-rest-api.md#g59](jrs-rest-api.md#g59) |
 | G5 | customizer-styled reports fail on a fresh target | jar not in that server's `WEB-INF/lib` | copy the jar there (survives restart, not reinstall) | [jr7-schema.md#g5](jr7-schema.md#g5) |
 
 ---
@@ -187,7 +186,7 @@ ASCII only. Terse on purpose.
 - Cause: an absolute `-WorkDir` was joined with `Get-Location` unconditionally,
   producing an invalid `C:\cwd\C:\abs` path.
 - Fix: pass an absolute `-WorkDir` (now honored); needed when CWD is not writable
-  (e.g. the web wizard runs from the Tomcat temp dir).
+  (e.g. a caller running from a service account's temp dir).
 - Handled-by: `compose_dashboard.ps1 -WorkDir <abs>` (fixed).
 
 ### G20
@@ -231,17 +230,6 @@ ASCII only. Terse on purpose.
 - Fix: use the HTML5 viewer with the URI in the URL-encoded hash fragment:
   `.../dashboard/viewer.html#%2Freports%2F...`.
 - Handled-by: N/A (use the right URL).
-
-### G49
-- Symptom: `make_docx.ps1` fails on a relative path, saves the wrong format, or
-  PowerShell will not parse an inline conditional as a method arg.
-- Cause: Word COM requires absolute paths; the SaveAs format codes are 16=`.docx`,
-  17=`.pdf`; PowerShell 5.1 will not parse an inline `(if ... {} else {})` as a
-  method argument.
-- Fix: resolve paths to absolute; use codes 16/17; assign a conditional to a variable
-  first. The script also releases the COM object in a `finally` block so a failed run
-  leaves no orphaned `WINWORD.EXE`.
-- Handled-by: `make_docx.ps1`.
 
 ### G60
 - Symptom: `promote.ps1 -Manifest ... -WhatIf` tore down every PROD dashboard

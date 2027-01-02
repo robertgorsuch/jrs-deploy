@@ -77,8 +77,8 @@ foreach ($d in $m.dashlets) {
     $row = [ordered]@{ name = $rname; compile = "-"; deploy = "-"; verify = "-" }
 
     # --- scaffold ---
-    $sa = @("$PSScriptRoot/scaffold_jrxml.py", "--name", $rname, "--out", $jrxml,
-            "--db", $m.db)
+    $sa = @("$PSScriptRoot/scaffold_jrxml.py", "--name", $rname, "--out", $jrxml)
+    if ($m.db)   { $sa += @("--db", $m.db) }
     if ($m.host) { $sa += @("--host", $m.host) }
     if ($m.port) { $sa += @("--port", "$($m.port)") }
     if ($m.user) { $sa += @("--user", $m.user) }

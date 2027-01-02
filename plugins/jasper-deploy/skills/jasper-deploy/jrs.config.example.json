@@ -2,7 +2,7 @@
   "serverUrl": "http://localhost:8081/jasperserver-pro",
   "user": "superuser",
   "password": "CHANGE_ME",
-  "dataSourceUri": "/datasources/postgis_34_sample",
+  "dataSourceUri": "/datasources/sales_pg",
   "jrLibDir": "/absolute/path/to/jasperreports-lib",
   "environments": {
     "stage": {

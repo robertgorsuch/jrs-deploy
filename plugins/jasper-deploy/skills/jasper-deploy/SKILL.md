@@ -1,21 +1,19 @@
 ---
 name: jasper-deploy
 description: >-
-  Design, compile, and deploy JasperReports artifacts to JasperReports Server
-  over REST v2. Use for scaffolding a report from SQL, generating or editing a
-  JR7 .jrxml, compiling/deploying/verifying reports, composing dashboards,
+  Create, deploy, and orchestrate JasperReports Server 10.0 artifacts over
+  REST v2. Use for scaffolding a report from SQL, generating or editing a JR7
+  .jrxml, linting/compiling/deploying/verifying reports, composing dashboards,
   managing datasources, Domains, ad hoc views, OLAP/Mondrian, themes, input
-  controls, schedules, permissions, users/roles/orgs, or promoting resources
-  between STAGE/PROD environments. Also for JRS administration: external
-  authentication (LDAP/CAS/OAuth), server hardening, js-import/js-export and
-  buildomatic, Visualize.js embedding, and version-delta / upgrade-migration
-  planning for any JasperReports Server release 4.7 through 10.1.
+  controls, schedules and alerts, permissions, attributes, users/roles/orgs,
+  copying/moving resources, and promoting or reconciling resources between
+  STAGE/PROD environments with plan-by-default, journaled, rollback-able runs.
 ---
 
 # JasperReports design / compile / deploy
 
 Automates the design → compile → deploy pipeline for JasperReports against a
-PostgreSQL database and a JasperReports Server 10.x REST v2 endpoint. Everything
+PostgreSQL database and a JasperReports Server 10.0 REST v2 endpoint. Everything
 is **JasperReports 7.0.6 native** — the jrxml schema is NOT 6.x compatible (see
 `references/jr7-schema.md`).
 
@@ -48,10 +46,10 @@ that area** — the deep detail lives there, not here.
 - **Credentials** resolve in order: script params → env vars
   `JRS_URL`/`JRS_USER`/`JRS_PASS` → `jrs.config.json` in the skill root (copy
   `jrs.config.example.json`, fill in, gitignored).
-- **DB:** PostgreSQL, defaults `localhost:5432` / `postgis_34_sample` /
-  `postgres` (the sample DB the examples use — substitute your own);
-  `$env:PGPASSWORD` must be set before any `scaffold_*.py` (they introspect via
-  psql).
+- **DB:** PostgreSQL, defaults `localhost:5432` / `$env:PGDATABASE` (else
+  `postgres`) / user `postgres` — pass `--db` / `-Database` for your own
+  reporting DB; `$env:PGPASSWORD` must be set before any `scaffold_*.py` (they
+  introspect via psql).
 
 ## Toolchain (prerequisites)
 - **Shell:** the scripts are PowerShell and run on **Windows PowerShell 5.1** *or*
@@ -65,8 +63,7 @@ that area** — the deep detail lives there, not here.
 - JDK 11+ on PATH — single-file source launch, no `javac` step.
 - `psql` 14 and `curl` 8.x on PATH.
 - Python 3 on PATH (`python` on Windows, `python3` on macOS/Linux — the scripts
-  pick the right one automatically) with `sqlglot` + `pypdfium2` for lineage and
-  visual baselines.
+  pick the right one automatically); the Python helpers are stdlib-only.
 
 ## Capability map (script → reference)
 | Want to… | Script(s) | Reference |
@@ -77,13 +74,10 @@ that area** — the deep detail lives there, not here.
 | Deploy a report (+ input controls) | `deploy_report.ps1` | `references/admin-and-scheduling.md` |
 | Run / export / verify a deployed report | `verify_report.ps1`, `run_report_async.ps1`, curl | `references/reports.md`, `references/admin-and-scheduling.md` |
 | CSV-backed report / upload a file resource | `upload_file.ps1` | `references/reports.md` |
-| Bulk-deploy a folder of samples | `deploy_jr_samples.ps1` | `references/reports.md` |
 | Charts / spider / barcodes / HTML5 / FusionMaps | (jrxml + jars) | `references/reports.md` |
 | KPI dial (gauge) tile — the reliable JFreeChart meter form | `scaffold_kpi_dial.py` | `references/fusion-pro-gotchas.md`, `references/dashboard-model.md` |
-| Visual-regression check of a report PDF (baseline PNG diff) | `pdf_verify.py` (called by `verify_report.ps1`) | `references/reports.md` |
 | Create a datasource (JDBC or jndi/bean/custom/virtual/aws; `-Test` opens the live connection first) | `create_datasource.ps1` | `references/data-and-semantic-layer.md` |
 | Report thumbnail image (cheap visual check, no export) | `get_thumbnail.ps1` | `references/reports.md` |
-| Diagnostic log collector (support bundle for a failing report) | `manage_diagnostic.ps1` | `references/admin-and-scheduling.md` |
 | Compose a dashboard from a manifest | `build_dashlets.ps1 -Compose` (descriptor synthesis: `gen_dashboard.py`) | `references/dashboards.md` |
 | Verify a deployed dashboard suite without a browser (exists / render / server-vs-git jrxml byte-diff / controls vs manifest `filters`; read-only, exit 1 on FAIL) | `verify_suite.ps1 -Manifest <path|dir|glob> -Env stage|prod [-Render] [-ByteDiff]` | `references/ci-smoke.md` |
 | Promote a whole dashboard suite from manifests (teardown -> controls -> tiles -> attach -> recompose). **Plans by default; `-Apply` writes** under a journaled run with backups; a failed apply rolls itself back (exit 3/4) | `promote.ps1 -Manifest [-Apply]` | `references/dashboards.md` |
@@ -106,14 +100,12 @@ that area** — the deep detail lives there, not here.
 | Pause / resume / restart jobs, read their state, snapshot + restore job states around an upgrade (**plans by default; `-Apply` writes**, journaled; never an empty id list, G66) | `schedule_job.ps1 -Action pause\|resume\|restart\|state\|snapshot\|restore` | `references/admin-and-scheduling.md` |
 | Copy or move ONE repository resource to another folder (**plans by default; `-Apply` writes**, journaled; refuses a move a dashboard depends on, G67) | `relocate_resource.ps1 -Source -TargetFolder [-Move] [-Apply]` | `references/admin-and-scheduling.md` |
 | Saved report options / clear a cache | `manage_options.ps1`, `manage_cache.ps1` | `references/admin-and-scheduling.md` |
-| Usage / access-event report (most-run, who-ran-what, last-accessed) | `report_usage.ps1` | `references/admin-and-scheduling.md` |
-| Generate a Visualize.js embed page for a report/dashboard/ad hoc view | `scaffold_visualize_embed.py` | `references/visualize-embedding.md` |
+| Embed a deployed report/dashboard with Visualize.js (hand-authored host page) | — | `references/visualize-embedding.md` |
 | Permissions / attributes / users / roles / orgs | `manage_permissions.ps1`, `manage_attributes.ps1`, `manage_users.ps1`, `manage_roles.ps1`, `manage_organizations.ps1` | `references/admin-and-scheduling.md` |
 | jrxml schema (JR7 vs 6.x) | — | `references/jr7-schema.md` |
 | REST v2 endpoint map (verified vs doc-only) | — | `references/jrs-rest-api.md` |
 | Dashboard model shapes (descriptor + companions) | — | `references/dashboard-model.md` |
 | Lint a jrxml/.jrtx/.jrdax before deploy | `lint_jrxml.ps1` | `references/jr7-valid-elements.md` |
-| Extract metadata + column-level lineage (read-only; OpenLineage out) | `extract_lineage.py` | `references/catalog-connector-pdd.md` |
 | Detect live-vs-committed resource drift | `diff_resource.ps1` | `references/admin-and-scheduling.md` |
 | Apply a whole environment from one manifest (plan by default, `-Apply`) | `reconcile.ps1` | `references/environment.schema.json` |
 | Preflight: toolchain, server, chart-customizer jar SHA, real repo-DB port from context.xml, every env profile version | `doctor.ps1` (`jrsWebappDir` in jrs.config.json) | `references/server-administration.md` |
@@ -128,32 +120,33 @@ that area** — the deep detail lives there, not here.
 | AWS deployment, telemetry/data-collection opt-out, accessibility (VPAT/WCAG) questions | — | `references/aws-telemetry-vpat.md` |
 | Valid JR7 elements per construct (strict-Jackson) | — | `references/jr7-valid-elements.md` |
 | Secrets / config / portability (env, passwordCommand, no plaintext) | — | `references/security-and-config.md` |
-| Sample DBs / email test / CI / Visualize.js embed | — | `references/{seed-data,smtp-testing,ci-smoke,visualize-embedding}.md` |
+| Sample DBs / email test / CI | — | `references/{seed-data,smtp-testing,ci-smoke}.md` |
+| Catalog-connector design notes (metadata/lineage model, background only) | — | `references/catalog-connector-pdd.md` |
 | REST surface snapshot + manifest/config JSON schemas | — | `references/application.wadl`, `manifest.schema.json`, `jrs.config.schema.json` |
 
 ## The core happy path (report → deploy → run)
 ```powershell
 $env:PGPASSWORD = "postgres"
 # 1. Scaffold a JR7 jrxml from a query (see references/reports.md for every flag)
-python $skill\scaffold_jrxml.py --name county_summary --title "County Edge Summary" `
-    --query "SELECT c.name AS county, count(*)::int AS edge_count FROM ... GROUP BY 1 ORDER BY 2 DESC" `
-    --out report\county_summary.jrxml
+python $skill\scaffold_jrxml.py --name orders_by_region --title "Orders by Region" --db sales `
+    --query "SELECT r.name AS region, count(*)::int AS order_count FROM ... GROUP BY 1 ORDER BY 2 DESC" `
+    --out report\orders_by_region.jrxml
 # 2. (optional) Compile to validate JR7-clean before deploying
-& $skill\compile_jrxml.ps1 -Jrxml report\county_summary.jrxml
+& $skill\compile_jrxml.ps1 -Jrxml report\orders_by_region.jrxml
 # 3. (one-time) Create the datasource the report will use
-& $skill\create_datasource.ps1 -Uri /datasources/postgis_34_sample -Label "PostGIS" `
-    -Database postgis_34_sample -DbUser postgres -DbPassword postgres
+& $skill\create_datasource.ps1 -Uri /datasources/sales_pg -Label "Sales (PostgreSQL)" `
+    -Database sales -DbUser postgres -DbPassword $env:PGPASSWORD
 # 4. Deploy (JRS compiles server-side; 201 Created)
-& $skill\deploy_report.ps1 -Jrxml report\county_summary.jrxml `
-    -TargetUri /reports/geocoder/county_summary -Label "County Edge Summary" `
-    -DataSourceUri /datasources/postgis_34_sample
+& $skill\deploy_report.ps1 -Jrxml report\orders_by_region.jrxml `
+    -TargetUri /reports/sales/orders_by_region -Label "Orders by Region" `
+    -DataSourceUri /datasources/sales_pg
 # 5. Run to PDF to verify (200 + %PDF-)
 #    curl.exe on Windows PowerShell 5.1 (`curl` is an Invoke-WebRequest alias there);
 #    plain `curl` under pwsh 7 on macOS/Linux. Scripts use Get-JrsCurl to pick.
 #    Pull the URL and password from jrs.config.json (do not hardcode them):
 $cfg = Get-Content plugins/jasper-deploy/skills/jasper-deploy/jrs.config.json | ConvertFrom-Json
 curl.exe -s -u "$($cfg.user):$($cfg.pass)" -o out.pdf `
-    "$($cfg.url)/rest_v2/reports/reports/geocoder/county_summary.pdf"
+    "$($cfg.url)/rest_v2/reports/reports/sales/orders_by_region.pdf"
 ```
 Re-deploy with **`-Overwrite`** (`?overwrite=true`; NOTE this re-creates the
 unit -- version resets to 0 -- and it still 403s under a live dashboard's lock,
@@ -201,7 +194,7 @@ handling, and designer-authored dashboards are in `references/dashboards.md`.
   (exit 3 = rolled back, 4 = incomplete, 2 = nothing mutated) and
   `recover_run.ps1 -RunId <id> -Rollback -Apply` undoes any run later. Callers that
   ARE the deploy command (`build_dashlets.ps1`, `reconcile.ps1 -Apply`,
-  `smoke_test.ps1`, the wizard) pass `-Apply` through.
+  `smoke_test.ps1`) pass `-Apply` through.
 - **Report queries must begin with `SELECT`.** A leading `WITH` (CTE) is rejected
   by the JRS SQL security validator at fill time (`JSSecurityException`) — a
   generic `400` that a clean local compile does NOT catch. `deploy_report.ps1`
@@ -243,18 +236,14 @@ $env:PGPASSWORD = "postgres"
 & $skill\smoke_test.ps1
 ```
 First runs **offline prechecks** (`check_docs.ps1` doc-consistency + the `tests/`
-Pester unit suite), then the full 24-step server lifecycle under a throwaway
+Pester unit suite), then the full 22-step server lifecycle under a throwaway
 `/reports/_smoke` (+ `/themes`):
 scaffold → **lint** → compile → deploy (+input control) → verify → run-to-PDF → schedule job
 (CRUD) → alert (CRUD) → compose dashboard (report + text tile) → style template →
 single-table Domain → multi-table Domain (join) → jndi datasource → UI theme →
 AWS datasource → cascading query input controls → permissions set/clear → server
-attribute CRUD → Mondrian schema + connection → Visualize.js embed scaffold →
-datasource `-Test` (live `/contexts` connection) → report thumbnail → diagnostic
-collector lifecycle → teardown, asserting each step (+ a `wizard-api` step that
-joins in only when the jasper-wizard WAR is deployed next to JRS). **If you change a script's params or
-stdout shape, also check the web wizard handler** that calls it
-(`references/admin-and-scheduling.md` → Web wizard).
+attribute CRUD → Mondrian schema + connection → datasource `-Test` (live
+`/contexts` connection) → report thumbnail → teardown, asserting each step.
 
 ## Docs & references
 - Live WADL (never version-drifts): `<server>/rest_v2/application.wadl?detail=true`.
@@ -270,6 +259,9 @@ stdout shape, also check the web wizard handler** that calls it
   `server-administration.md`, `aws-telemetry-vpat.md`, the version-deltas
   section of `jrs-rest-api.md`, and the API-surface section of
   `visualize-embedding.md`.
+- **Scope (2.0):** the scripts target **JRS 10.0** only. The multi-version
+  and server-ops references above are kept as background reading for planning
+  and administration; the tooling does not automate installs or upgrades.
 - They were built from a full JRS PDF documentation corpus (9.0/10.0/10.1 sets
   plus archive-recovered 4.7→8.2 docs). The corpus itself is **not shipped**
   (large, gitignored under `docs/` when present locally); if a machine has it,
@@ -295,6 +287,4 @@ macOS/Linux. What makes them portable (and the conventions to keep):
 - **Secrets:** `passwordCommand` in `jrs.config.json` runs under `pwsh`, so a
   macOS Keychain lookup works: `"passwordCommand": "security find-generic-password
   -s jrs -w"`.
-- **Not ported:** nothing in the deploy pipeline is Windows-only. `make_docx.ps1`
-  (a standalone HTML→DOCX utility) uses Word COM on Windows and falls back to
-  LibreOffice (`soffice --convert-to`) or `pandoc` on macOS/Linux.
+- **Not ported:** nothing — no script in the pipeline is Windows-only.

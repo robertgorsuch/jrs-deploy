@@ -62,7 +62,7 @@ automated theme upgrade (may be promoted to primary).
 Important but complex: simplified any-to-any upgrade path; direct LTS-to-LTS
 upgrade; large-repo migration; buildomatic error/stacktrace assistant.
 Skill overlap today: diff_resource.ps1 (repo-resource drift, not server
-config), extract_lineage.py (datasource inventory), doctor.ps1 (env
+config), doctor.ps1 (env
 preflight). The rest is open field for new skill scripts.
 
 ## 1. Version lineage and naming eras

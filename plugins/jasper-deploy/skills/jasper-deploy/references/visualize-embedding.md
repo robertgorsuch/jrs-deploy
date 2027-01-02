@@ -6,17 +6,12 @@ report is deployed: instead of linking users to the JRS UI, you render the
 artifact inside your own app's DOM. **Verified end-to-end on this server** (see
 the recipe in `references/jrs-rest-api.md`, "Embedding -- Visualize.js").
 
-## One-command scaffold
-`scaffold_visualize_embed.py` emits the verified host page below, ready to open:
-```powershell
-python $skill\scaffold_visualize_embed.py --uri /reports/geocoder/county_summary --out embed.html
-python $skill\scaffold_visualize_embed.py --uri /reports/foodmart/dash --type dashboard --out d.html
-# then serve it from OUTSIDE the JRS webapp:  python -m http.server 8000
-```
-Server + user default from `jrs.config.json`; the password is deliberately the
-`CHANGE_ME` placeholder (the auth block is clear text in the page -- pass
-`--password` only for throwaway demos, never commit a page with a real secret).
-The page sets `window.__embedOk = true` in the `success` callback, matching the
+## Host page
+Since 2.0 no scaffold script ships: hand-author the host page from the verified
+pieces below and serve it from OUTSIDE the JRS webapp (`python -m http.server
+8000`). The auth block is clear text in the page -- use a `CHANGE_ME`
+placeholder and never commit a page with a real secret. Set
+`window.__embedOk = true` in the `success` callback to match the
 headless-verification recipe at the bottom of this file.
 
 ## The script include
@@ -44,7 +39,7 @@ in cross-origin via the `auth` block, then renders a deployed report into
       auth:   { name: "superuser", password: "superuser" }
     }, function (v) {
       v.report({
-        resource:  "/reports/geocoder/county_summary",
+        resource:  "/reports/sales/orders_by_region",
         container: "#container",
         error:     function (e) { console.error(e); }
       });

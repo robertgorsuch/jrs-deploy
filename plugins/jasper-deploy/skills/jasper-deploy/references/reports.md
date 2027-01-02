@@ -13,14 +13,14 @@ tabular JR7 report (title, column header, detail band, page footer "Page X of Y"
 ```powershell
 $env:PGPASSWORD = "postgres"
 python $skill\scaffold_jrxml.py `
-    --name county_summary `
-    --title "Texas County Edge Summary" `
-    --subtitle "From the TIGER geocoder load" `
-    --query "SELECT c.name AS county, count(*)::int AS edge_count FROM tiger_data.tx_edges l JOIN tiger.county c ON c.statefp='48' AND c.countyfp=l.countyfp GROUP BY 1 ORDER BY 2 DESC" `
-    --out report\county_summary.jrxml
+    --name orders_by_region --db sales `
+    --title "Orders by Region" `
+    --subtitle "All regions, current year" `
+    --query "SELECT r.name AS region, count(*)::int AS order_count FROM orders o JOIN region r ON r.id = o.region_id GROUP BY 1 ORDER BY 2 DESC" `
+    --out report\orders_by_region.jrxml
 ```
 Use `--query-file q.sql` for long queries. Options: `--db --host --port --user`
-(defaults: postgis_34_sample / localhost / 5432 / postgres), `--page-size
+(defaults: `$PGDATABASE` else postgres / localhost / 5432 / postgres), `--page-size
 a4|letter`, `--landscape`. The scaffold is a starting point — refine layout by
 hand using `references/jr7-schema.md`, or open it in Jaspersoft Studio.
 
@@ -108,7 +108,7 @@ compile error).
 Compiles against the JR7 runtime. A clean compile is the fastest check that the
 jrxml is JR7-valid before deploying.
 ```powershell
-& $skill\compile_jrxml.ps1 -Jrxml report\county_summary.jrxml
+& $skill\compile_jrxml.ps1 -Jrxml report\orders_by_region.jrxml
 ```
 (The SLF4J "No providers" lines are harmless.) To preview a PDF locally, fill
 the `.jasper` against the DB with the existing `report\FillReport.java` helper.
@@ -125,7 +125,7 @@ rejection (the CTE is valid JR/SQL) — see the SQL gotcha in SKILL.md.
 Synchronous run to PDF:
 ```powershell
 curl.exe -s -u "${user}:${pass}" -o out.pdf `
-    "http://localhost:8081/jasperserver-pro/rest_v2/reports/reports/geocoder/county_summary.pdf"
+    "http://localhost:8081/jasperserver-pro/rest_v2/reports/reports/sales/orders_by_region.pdf"
 ```
 A `200` and a `%PDF-` file confirm JRS compiled the jrxml, connected through the
 datasource, filled, and exported.
@@ -136,15 +136,13 @@ datasource, filled, and exported.
 per format (`PK` for the Office/OpenDocument zip formats), so verify by HTTP
 `200` + a non-trivial byte size rather than `%PDF-`.
 
-**Verify content + visuals (not just HTTP 200)** — `verify_report.ps1` asserts
+**Verify content (not just HTTP 200)** — `verify_report.ps1` asserts
 more than a `%PDF-`: the format returns `200` + right magic + non-trivial size;
-the CSV export has `>= -MinRows` data rows and contains every `-Contains` string;
-and page 1 rasterized matches a committed `-Baseline` PNG within `-MaxPixelDiff`
-(mean abs pixel diff; `-UpdateBaseline` / a missing baseline saves it). `-Params
-@{name="val"}` sets run params. Throws on any failed assertion.
+and the CSV export has `>= -MinRows` data rows and contains every `-Contains`
+string. `-Params @{name="val"}` sets run params. Throws on any failed assertion.
 ```powershell
 & $skill\verify_report.ps1 -Uri /reports/foodmart/foodmart_top_categories `
-    -MinRows 10 -Contains "Vegetables","Snack Foods" -Baseline baselines\top_categories.png
+    -MinRows 10 -Contains "Vegetables","Snack Foods"
 ```
 
 **Thumbnail — the cheapest visual check** — `get_thumbnail.ps1` fetches the
@@ -155,7 +153,7 @@ report; `-NoDefault` instead exits 2 on the 204 so you can tell them apart.
 Send no `Accept: image/*` header (it `406`s — the script handles this).
 ```powershell
 & $skill\get_thumbnail.ps1 -Uri /reports/foodmart/foodmart_sales_by_region
-& $skill\get_thumbnail.ps1 -Uri /reports/geocoder/county_summary -Out county.jpg -NoDefault
+& $skill\get_thumbnail.ps1 -Uri /reports/sales/orders_by_region -Out orders.jpg -NoDefault
 ```
 
 **Verify a whole folder** — run each to PDF and check HTTP code + `%PDF-` magic +
@@ -164,14 +162,14 @@ usually compressed, so the grep reads 0 on a perfectly good PDF.) A `400` with a
 XML `errorDescriptor` body (magic `<?xml`) is a fill failure — read it; a
 leading-`WITH` CTE in the query is a common cause.
 ```bash
-base="http://localhost:8081/jasperserver-pro/rest_v2/reports/reports/geocoder"
-for r in county_summary metro_population_piechart tx_addr_zip_summary; do
+base="http://localhost:8081/jasperserver-pro/rest_v2/reports/reports/sales"
+for r in orders_by_region sales_by_product top_customers; do
   curl.exe -s -u "$user:$pass" -o "out/$r.pdf" -w "%{http_code}" "$base/$r.pdf"
   echo "  $r  $(head -c5 out/$r.pdf)  $(stat -c%s out/$r.pdf)b"
 done
 ```
 **Open a deployed folder in the JRS web UI:**
-`http://localhost:8081/jasperserver-pro/flow.html?_flowId=searchFlow&folderUri=/reports/geocoder`
+`http://localhost:8081/jasperserver-pro/flow.html?_flowId=searchFlow&folderUri=/reports/sales`
 
 **Preview locally as an image** (handy for charts) — fill + render a page to PNG:
 ```powershell
@@ -220,7 +218,7 @@ lets you poll. **Verified round-trip on this server.** The
 download; the raw recipe (NOTE: pass the JSON body from a **file** — an inline
 `-d '{...}'` gets its quotes mangled and the server 400s `serialization.error`):
 ```powershell
-'{"reportUnitUri":"/reports/geocoder/county_summary","outputFormat":"pdf","interactive":false,"async":true}' |
+'{"reportUnitUri":"/reports/sales/orders_by_region","outputFormat":"pdf","interactive":false,"async":true}' |
     Set-Content out\req.json -Encoding utf8
 $rid = (curl.exe -s -u "${user}:${pass}" -H "Content-Type: application/json" -H "Accept: application/json" `
     --data "@out\req.json" "http://localhost:8081/jasperserver-pro/rest_v2/reportExecutions" | ConvertFrom-Json).requestId
@@ -229,27 +227,6 @@ curl.exe -s -u "${user}:${pass}" -H "Accept: application/json" ".../rest_v2/repo
 # download (exportId from GET .../reportExecutions/$rid -> exports[0].id)
 curl.exe -s -o out.pdf -u "${user}:${pass}" ".../rest_v2/reportExecutions/$rid/exports/$exportId/outputResource"
 ```
-
-## Bulk deploy (e.g. the JR Library demo samples) — `deploy_jr_samples.ps1`
-Walks a folder of `.jrxml`, deploys each under `-TargetRoot`, and runs it to PDF
-to verify (writes a results CSV). A report with no `<query>` is "standalone"
-(deploys + runs on an empty data source); reports WITH a query are skipped unless
-you pass `-DataSourceUri`.
-```powershell
-& $skill\deploy_jr_samples.ps1 -SamplesDir <jr-src>\demo\samples
-& $skill\deploy_jr_samples.ps1 -SamplesDir ...\demo\samples\charts -DataSourceUri /datasources/postgis_34_sample
-```
-The JR Library `charts` samples query an HSQLDB demo DB (`SELECT * FROM Orders`).
-`report\translate_hsqldb_demo.py` translates `demo/hsqldb/test.script` →
-PostgreSQL (handles `CREATE MEMORY TABLE` and `\uXXXX` escapes) so the tables
-load into `postgis_34_sample` and the samples run against the existing data
-source. Caveat: many library samples rely on parameters the Java harness supplies
-(e.g. `MaxOrderID`) — without a default they render blank; pass them at run time
-(`...PieChartReport.pdf?MaxOrderID=11077`) or bake in defaults.
-`report\inject_chart_defaults.py` does the latter for the charts samples (injects
-`<defaultValueExpression>` into self-closing `<parameter>` tags) so they render
-with content from the JRS UI with no input. A `200`+valid-PDF only means it ran,
-not that it has content — spot-check pages.
 
 ## File resources & CSV data adapters — `upload_file.ps1`
 Uploads any local file to JRS as a repository file resource (REST v2) —

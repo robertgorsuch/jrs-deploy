@@ -62,7 +62,7 @@ def is_right_aligned(jclass: str) -> bool:
 
 
 def label_for(col: str) -> str:
-    """county_pop -> 'County Pop'."""
+    """order_total -> 'Order Total'."""
     return " ".join(w.capitalize() for w in col.replace("_", " ").split())
 
 
@@ -975,7 +975,8 @@ def main():
     src.add_argument("--query", help="SQL query text")
     src.add_argument("--query-file", help="path to a .sql file")
     ap.add_argument("--out", help="output .jrxml path (default: <name>.jrxml)")
-    ap.add_argument("--db", default="postgis_34_sample")
+    ap.add_argument("--db", default=os.environ.get("PGDATABASE", "postgres"),
+                    help="database to introspect (default: $PGDATABASE, else postgres)")
     ap.add_argument("--host", default="localhost")
     ap.add_argument("--port", default="5432")
     ap.add_argument("--user", default="postgres")

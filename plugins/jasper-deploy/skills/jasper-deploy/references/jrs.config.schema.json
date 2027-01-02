@@ -27,7 +27,7 @@
     },
     "dataSourceUri": {
       "type": "string",
-      "description": "Optional default datasource repository URI used as a fallback when a script's -DataSourceUri is not supplied, e.g. /datasources/postgis_34_sample.",
+      "description": "Optional default datasource repository URI used as a fallback when a script's -DataSourceUri is not supplied, e.g. /datasources/sales_pg.",
       "pattern": "^/"
     },
     "jrLibDir": {
@@ -59,7 +59,7 @@
     },
     "repoDb": {
       "type": "object",
-      "description": "Optional. The JRS repository *metadata* PostgreSQL database (the bundled instance, NOT the reporting datasource), used read-only by report_usage.ps1 for access-event/usage reporting and checked by doctor.ps1. On this install the live metadata DB listens on port 5433; a stale decoy jasperserver DB exists on :5432 -- do not point this at it. Password comes from $env:PGPASSWORD or a .pgpass entry, never this file.",
+      "description": "Optional. The JRS repository *metadata* PostgreSQL database (the bundled instance, NOT the reporting datasource), used read-only for access-event queries and checked by doctor.ps1. On this install the live metadata DB listens on port 5433; a stale decoy jasperserver DB exists on :5432 -- do not point this at it. Password comes from $env:PGPASSWORD or a .pgpass entry, never this file.",
       "additionalProperties": true,
       "properties": {
         "host": { "type": "string", "description": "Default localhost." },

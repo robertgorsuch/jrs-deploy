@@ -76,26 +76,26 @@
   #   "resources": [
   #     {
   #       "type": "datasource",
-  #       "uri": "/datasources/postgis_34_sample",
-  #       "label": "PostGIS 34 Sample",
+  #       "uri": "/datasources/sales_pg",
+  #       "label": "Sales (PostgreSQL)",
   #       "dsType": "jdbc",
-  #       "database": "postgis_34_sample",
+  #       "database": "sales",
   #       "dbUser": "postgres",
   #       "dbPassword": "postgres"
   #     },
   #     {
   #       "type": "report",
-  #       "uri": "/reports/geocoder/county_summary",
-  #       "label": "County Edge Summary",
-  #       "jrxml": "report\\county_summary.jrxml",
-  #       "dataSourceUri": "/datasources/postgis_34_sample"
+  #       "uri": "/reports/sales/orders_by_region",
+  #       "label": "Orders by Region",
+  #       "jrxml": "report\\orders_by_region.jrxml",
+  #       "dataSourceUri": "/datasources/sales_pg"
   #     },
   #     {
   #       "type": "domain",
-  #       "uri": "/domains/tx_counties",
+  #       "uri": "/domains/sales",
   #       "label": "TX Counties Domain",
-  #       "schemaFile": "out\\tx_counties_schema.xml",
-  #       "dataSourceUri": "/datasources/postgis_34_sample"
+  #       "schemaFile": "out\\sales_schema.xml",
+  #       "dataSourceUri": "/datasources/sales_pg"
   #     },
   #     {
   #       "type": "dashboard",

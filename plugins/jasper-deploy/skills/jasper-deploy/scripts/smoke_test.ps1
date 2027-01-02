@@ -12,12 +12,9 @@
     referenced by a report -> single-table Domain -> multi-table Domain (join)
     -> non-JDBC (jndi) datasource -> UI theme deploy -> AWS datasource
     -> cascading query input controls -> permissions set/clear -> server
-    attribute CRUD -> Mondrian schema+connection -> Visualize.js embed scaffold
-    -> datasource with -Test (live /contexts connection check) -> report
-    thumbnail -> diagnostic collector lifecycle -> teardown. That is the
-    24-step server lifecycle; one extra step (wizard-api) joins in when the
-    jasper-wizard WAR is deployed next to JRS, and is skipped (not failed)
-    when it is not.
+    attribute CRUD -> Mondrian schema+connection -> datasource with -Test
+    (live /contexts connection check) -> report thumbnail -> teardown. That is
+    the 22-step server lifecycle.
   Prints PASS/FAIL per step and throws if any step fails. Leaves nothing behind
   unless -KeepArtifacts.
 
@@ -51,7 +48,7 @@ function step($name, $ok) {
 
 try {
     # --- offline prechecks (fail fast before touching the server): doc consistency
-    #     + server-less unit tests. Not counted in the 24-step server lifecycle.
+    #     + server-less unit tests. Not counted in the 22-step server lifecycle.
     & "$skill/check_docs.ps1" *> $null
     if ($LASTEXITCODE -ne 0) { & "$skill/check_docs.ps1"; throw "precheck: check_docs.ps1 found doc issues" }
     Write-Host "PRECHECK  doc-check OK"
@@ -264,17 +261,7 @@ GROUP BY 1 ORDER BY 2 DESC
     } catch { $djOk = $false }
     step "domain-join" $djOk
 
-    # 6l. Visualize.js embed page scaffold (offline generation; content sanity)
-    $embOk = $false
-    try {
-        & (Get-JrsPython) "$skill/scaffold_visualize_embed.py" --uri $rptUri --type report `
-            --server $jrs.ServerUrl --out "$work/smoke_embed.html" *>$null
-        $emb = if (Test-Path "$work/smoke_embed.html") { Get-Content "$work/smoke_embed.html" -Raw } else { "" }
-        $embOk = ($emb -match 'visualize\.js' -and $emb -match [regex]::Escape($rptUri))
-    } catch { $embOk = $false }
-    step "visualize-embed" $embOk
-
-    # 6m. datasource with -Test: /contexts opens the LIVE connection first
+    # 6l. datasource with -Test: /contexts opens the LIVE connection first
     $dstOk = $false
     try {
         $dbpw = if ($env:PGPASSWORD) { $env:PGPASSWORD } else { "postgres" }
@@ -284,7 +271,7 @@ GROUP BY 1 ORDER BY 2 DESC
     } catch { $dstOk = $false }
     step "datasource-test" $dstOk
 
-    # 6n. report thumbnail (placeholder is fine -- smoke_rpt never ran in the UI)
+    # 6m. report thumbnail (placeholder is fine -- smoke_rpt never ran in the UI)
     $thOk = $false
     try {
         & "$skill/get_thumbnail.ps1" -Uri $rptUri -Out "$work/smoke_thumb.jpg" @cred *>$null
@@ -292,36 +279,6 @@ GROUP BY 1 ORDER BY 2 DESC
     } catch { $thOk = $false }
     step "thumbnail" $thOk
 
-    # 6o. diagnostic collector lifecycle (start -> stop -> download zip -> delete)
-    $dgOk = $false
-    try {
-        $dgName = "jd_smoke_$([guid]::NewGuid().ToString('N').Substring(0,8))"   # names must be unique (G53)
-        $dg = (& "$skill/manage_diagnostic.ps1" -Action start -Name $dgName @cred) | ConvertFrom-Json
-        & "$skill/manage_diagnostic.ps1" -Action stop -Id $dg.id @cred *>$null
-        Start-Sleep 3
-        & "$skill/manage_diagnostic.ps1" -Action download -Id $dg.id -Out "$work/smoke_diag.zip" @cred *>$null
-        & "$skill/manage_diagnostic.ps1" -Action delete -Id $dg.id @cred *>$null
-        $dgOk = ((Test-Path "$work/smoke_diag.zip") -and (Get-Item "$work/smoke_diag.zip").Length -gt 0)
-    } catch { $dgOk = $false }
-    step "diagnostic" $dgOk
-
-    # 6p. web wizard API -- only when the jasper-wizard WAR is deployed next to
-    #     JRS (same Tomcat, context /jasper-wizard). Skipped, not failed, when
-    #     absent so the smoke stays green on script-only machines; when present,
-    #     a broken /api/health|summary|datasources IS a failure (the wizard
-    #     shells out to these very scripts, so drift shows up here first).
-    $wBase = ($jrs.ServerUrl -replace '/[^/]+$', '') + "/jasper-wizard"
-    $whc = "$(& (Get-JrsCurl) -s -o (Get-JrsNull) -w "%{http_code}" "$wBase/api/health")".Trim()
-    if ($whc -eq "200") {
-        $wizOk = $true
-        foreach ($ep in @("/api/summary", "/api/datasources")) {
-            $wc = "$(& (Get-JrsCurl) -s -o (Get-JrsNull) -w "%{http_code}" "$wBase$ep")".Trim()
-            if ($wc -ne "200") { $wizOk = $false }
-        }
-        step "wizard-api" $wizOk
-    } else {
-        Write-Host "SKIP  wizard-api (jasper-wizard not deployed; HTTP $whc from $wBase/api/health)"
-    }
 }
 finally {
     if (-not $KeepArtifacts) {

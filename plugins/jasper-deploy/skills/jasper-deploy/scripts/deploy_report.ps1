@@ -17,14 +17,14 @@
   Path to the .jrxml to deploy.
 
 .PARAMETER TargetUri
-  Repository URI for the report unit, e.g. /reports/geocoder/county_summary
+  Repository URI for the report unit, e.g. /reports/sales/orders_by_region
   (no spaces). The last segment becomes the resource id.
 
 .PARAMETER Label
   Human-readable label. Defaults to the file base name.
 
 .PARAMETER DataSourceUri
-  Repository URI of an EXISTING datasource, e.g. /datasources/postgis_34_sample.
+  Repository URI of an EXISTING datasource, e.g. /datasources/sales_pg.
 
 .PARAMETER Env
   Named profile under "environments" in jrs.config.json (e.g. stage, prod).
@@ -41,10 +41,10 @@
   dashboards that reference the report and the recompose hint.
 
 .EXAMPLE
-  .\deploy_report.ps1 -Jrxml ..\..\report\county_summary.jrxml `
-      -TargetUri /reports/geocoder/county_summary `
-      -Label "County Edge Summary" `
-      -DataSourceUri /datasources/postgis_34_sample
+  .\deploy_report.ps1 -Jrxml ..\..\report\orders_by_region.jrxml `
+      -TargetUri /reports/sales/orders_by_region `
+      -Label "Orders by Region" `
+      -DataSourceUri /datasources/sales_pg
 #>
 [CmdletBinding()]
 param(

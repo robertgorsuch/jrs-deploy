@@ -83,15 +83,15 @@
   with recover_run.ps1 -RunId <id> -Rollback -Apply).
 
 .EXAMPLE
-  .\promote.ps1 -Uri /reports/geocoder/sales_dashboard -FromEnv stage -ToEnv prod          # plan
-  .\promote.ps1 -Uri /reports/geocoder/sales_dashboard -FromEnv stage -ToEnv prod -Apply   # write (JRS_ALLOW_PROD_WRITE=1)
+  .\promote.ps1 -Uri /reports/sales/sales_dashboard -FromEnv stage -ToEnv prod          # plan
+  .\promote.ps1 -Uri /reports/sales/sales_dashboard -FromEnv stage -ToEnv prod -Apply   # write (JRS_ALLOW_PROD_WRITE=1)
 
 .EXAMPLE
   .\promote.ps1 -Manifest report\pos_perf\*_dashboard.json -FromEnv stage -ToEnv prod -EnsureControls
   .\promote.ps1 -Manifest report\pos_perf\*_dashboard.json -FromEnv stage -ToEnv prod -EnsureControls -Apply
 
 .EXAMPLE
-  .\promote.ps1 -Uri /reports/geocoder/sales_dashboard `
+  .\promote.ps1 -Uri /reports/sales/sales_dashboard `
       -ToServerUrl https://prod:8443/jasperserver-pro -ToUser admin -ToPassword secret
 #>
 [CmdletBinding()]

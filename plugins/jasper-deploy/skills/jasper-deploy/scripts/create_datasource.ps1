@@ -27,7 +27,7 @@
     3. jrs.config.json in the skill root (gitignored)
 
 .PARAMETER Uri
-  Repository URI for the datasource, e.g. /datasources/postgis_34_sample.
+  Repository URI for the datasource, e.g. /datasources/sales_pg.
 
 .PARAMETER Type
   Datasource type: jdbc (default) | jndi | bean | custom | virtual | aws.
@@ -52,8 +52,8 @@
   alias becomes a schema prefix in the virtual (Teiid) datasource.
 
 .EXAMPLE
-  .\create_datasource.ps1 -Uri /datasources/postgis_34_sample `
-      -Label "PostGIS 34 Sample" -Database postgis_34_sample `
+  .\create_datasource.ps1 -Uri /datasources/sales_pg `
+      -Label "Sales (PostgreSQL)" -Database sales `
       -DbUser postgres -DbPassword postgres
 .EXAMPLE
   # JNDI datasource
@@ -61,7 +61,7 @@
 .EXAMPLE
   # virtual datasource joining two existing JDBC datasources
   .\create_datasource.ps1 -Type virtual -Uri /datasources/combined `
-      -SubDataSources ([ordered]@{ fm='/public/Samples/Data_Sources/FoodmartDataSource'; pg='/datasources/postgis_34_sample' })
+      -SubDataSources ([ordered]@{ fm='/public/Samples/Data_Sources/FoodmartDataSource'; pg='/datasources/sales_pg' })
 #>
 [CmdletBinding()]
 param(
@@ -74,7 +74,7 @@ param(
     [string]$DriverClass = "org.postgresql.Driver",
     [string]$DbHost = "localhost",
     [int]$DbPort = 5432,
-    [string]$Database = "postgis_34_sample",
+    [string]$Database = $(if ($env:PGDATABASE) { $env:PGDATABASE } else { "postgres" }),
     [string]$DbUser = "postgres",
     [string]$DbPassword = "postgres",
     # jndi
